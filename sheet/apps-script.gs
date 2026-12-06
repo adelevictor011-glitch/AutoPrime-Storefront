@@ -6,11 +6,13 @@
  *  1. Stamps DATE SOLD when you set STATUS to Sold (clears it if you change it back).
  *  2. Every night, moves cars sold 45+ days ago to the Archive tab and tells the bot to delete their photos.
  *  3. Keeps the bot's Inbox tab (forwarded posts waiting for the daily pick).
- *  4. Adds approved cars to the inventory tab when the bot asks, saving their polished photos to Google Drive.
+ *  4. Adds approved cars to the inventory tab when the bot asks, plus their cost and profit to the private Costs tab.
+ *     Set the script property PHOTOS = drive to also copy the polished photos into Google Drive.
  */
 
 var INVENTORY = 'Sheet1';   // the tab the website reads (published CSV, gid=0)
 var INBOX = 'Inbox';
+var COSTS = 'Costs';         // private: never publish this tab
 var ARCHIVE = 'Archive';
 var SOLD_DAYS = 45;
 var JOIN_SECONDS = 90;      // a message joins the previous post if it arrives within this window
@@ -27,6 +29,7 @@ function setup() {
   var head = inv.getRange(1, 1, 1, inv.getLastColumn()).getValues()[0].map(norm_);
   if (head.indexOf('DATE SOLD') < 0) inv.getRange(1, head.length + 1).setValue('DATE SOLD');
   if (!ss_().getSheetByName(INBOX)) ss_().insertSheet(INBOX).appendRow(INBOX_HEAD);
+  if (!ss_().getSheetByName(COSTS)) ss_().insertSheet(COSTS).appendRow(['ID', 'NAME', 'COST PRICE', 'SELLING PRICE', 'PROFIT', 'PROFIT (NAIRA)']);
   if (!ss_().getSheetByName(ARCHIVE)) {
     var full = inv.getRange(1, 1, 1, inv.getLastColumn()).getValues()[0];
     ss_().insertSheet(ARCHIVE).appendRow(full.concat(['ARCHIVED ON']));
@@ -97,7 +100,7 @@ function doPost(e) {
         case 'pending': return out_(pending_());
         case 'set': return out_(set_(b.items || []));
         case 'get': return out_({ item: get_(b.id) });
-        case 'list': return out_(list_(b.id, b.row));
+        case 'list': return out_(list_(b.id, b.row, b.cost));
         default: return out_({ error: 'unknown action' });
       }
     } finally { lock.releaseLock(); }
@@ -156,16 +159,17 @@ function get_(id) {
   return null;
 }
 
-function list_(id, row) {
+function list_(id, row, cost) {
   var inbox = ss_().getSheetByName(INBOX), rows = inbox.getDataRange().getValues(), at = -1;
   for (var i = 1; i < rows.length; i++) if (String(rows[i][0]) === String(id)) at = i;
   if (at < 0) return { error: 'no such car' };
   if (rows[at][6] === 'listed') return { error: 'already listed' };
-  if (row.IMAGE) row.IMAGE = toDrive_(String(row.IMAGE).split(','), row.NAME + ' #' + id).join(',');
+  if (row.IMAGE && props_().getProperty('PHOTOS') === 'drive') row.IMAGE = toDrive_(String(row.IMAGE).split(','), row.NAME + ' #' + id).join(',');
   var sh = ss_().getSheetByName(INVENTORY), col = cols_(sh), line = [];
   for (var k = 0; k < sh.getLastColumn(); k++) line.push('');
   Object.keys(row).forEach(function (key) { var c = col[norm_(key)]; if (c !== undefined) line[c] = row[key]; });
   sh.appendRow(line);
+  if (cost) addCost_(row.ID, row.NAME, cost, row.PRICE);
   inbox.getRange(at + 1, 7).setValue('listed');
   return { ok: true, images: row.IMAGE };
 }
@@ -181,6 +185,14 @@ function toDrive_(urls, carName) {
     f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
     return 'https://drive.google.com/uc?id=' + f.getId();
   });
+}
+// Selling price follows the inventory tab while the car is listed, and keeps its last value after it is archived.
+function addCost_(id, name, cost, sell) {
+  var c = ss_().getSheetByName(COSTS), r = c.getLastRow() + 1;
+  c.getRange(r, 1, 1, 6).setValues([[id, name, cost,
+    '=IFERROR(INDEX(' + INVENTORY + '!C:C,MATCH(A' + r + ',' + INVENTORY + '!A:A,0)),' + sell + ')',
+    '=D' + r + '-C' + r,
+    '=E' + r + '*IFERROR(INDEX(' + INVENTORY + '!C:C,MATCH("RATE",' + INVENTORY + '!A:A,0)),1550)']]);
 }
 function driveId_(u) { var m = String(u).indexOf('drive.google.com') >= 0 && String(u).match(/[-\w]{25,}/); return m ? m[0] : ''; }
 

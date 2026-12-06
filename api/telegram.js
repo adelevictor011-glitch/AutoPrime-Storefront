@@ -26,18 +26,19 @@ async function listCar(id, sellText) {
   const urls = await Promise.all(c.photos.map(async (f) => cloudUpload(await tgFileDataUri(f), `${FOLDER}/${id}`)));
   const copy = await gemini(COPY, `Advert:\n${c.text}\n\nCar: ${d.name}\nSelling price: ${fmtN(sell)}`);
 
-  await sheet('list', {
+  const listed = await sheet('list', {
     id,
     row: {
       ID: 'CBY-' + id, NAME: d.name, PRICE: Math.round(sell / c.rate), CATEGORY: d.category || 'Used',
       POWER: d.power || 'Fuel', STATUS: 'Available', IMAGE: urls.join(','), DESCRIPTION: copy.description,
       'DATE IN': new Date().toISOString().slice(0, 10),
     },
+    cost: d.naira ? Math.round(d.naira / c.rate) : 0, // asking price, same dollar units as PRICE; goes to the private Costs tab
   });
-  // The sheet script copied the polished photos to Drive; drop the Cloudinary copies to stay on the free plan.
-  await cloudDelete(urls.map(publicIdFromUrl).filter(Boolean)).catch(() => {});
+  // If the sheet copied the photos to Drive (PHOTOS = drive), drop the Cloudinary copies to stay on the free plan.
+  if (String(listed.images || '').includes('drive.google.com')) await cloudDelete(urls.map(publicIdFromUrl).filter(Boolean)).catch(() => {});
   await rebuild();
-  await say(`✅ <b>#${id} ${esc(d.name)}</b> is on the site at ${fmtN(sell)}. Pages refresh in a few minutes.\n\nWhatsApp caption:\n\n${esc(copy.whatsapp)}`);
+  await say(`✅ <b>#${id} ${esc(d.name)}</b> is on the site at ${fmtN(sell)}${d.naira ? ` (margin ${fmtN(sell - d.naira)})` : ''}. Pages refresh in a few minutes.\n\nWhatsApp caption:\n\n${esc(copy.whatsapp)}`);
 }
 
 async function onMessage(m) {

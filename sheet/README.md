@@ -1,15 +1,86 @@
-# Sheet script setup (about 10 minutes, once)
+# Car-scout bot: setup and running guide
 
-1. Open the YOUNI_CARS_DMS sheet → **Extensions → Apps Script**.
-2. Delete what's in `Code.gs`, paste all of `apps-script.gs`, save.
-3. **Project Settings (gear) → Script properties → Add**:
-   - `SECRET` = the same value as `CRON_SECRET` in Vercel
+## What it does
+
+1. You forward car posts (photos + details) to your Telegram bot. It reacts 👀 and keeps them in the **Inbox** tab.
+2. Every day at 8pm Lagos time (or when you send `/digest`), it scores them for average and affluent buyers and sends you the top 5 with **Approve / Skip** buttons.
+3. Tap Approve, reply with your selling price (e.g. `21.5m`, or `same`). The bot polishes the photos on Cloudinary, writes the description, adds the car to **Sheet1** and its cost and profit to **Costs**, rebuilds the site, and sends you a WhatsApp caption.
+4. Set a car's STATUS to `Sold`: **DATE SOLD** fills in by itself. The Sold badge stays for 45 days, then the car moves to **Archive** and its photos are deleted.
+
+Price bands: average = used ₦8m–₦35m, new ₦20m–₦46.99m · affluent = used above ₦35m, new ₦47m and above.
+
+## Tabs in the sheet
+
+| Tab | Who sees it | What's in it |
+|---|---|---|
+| Sheet1 | **Public** (the website reads it) | Cars, prices, photos, status |
+| Costs | Private | Cost price, selling price, profit in $ and ₦ (filled by the bot) |
+| Inbox | Private | Forwarded posts waiting for the daily pick |
+| Archive | Private | Cars sold 45+ days ago |
+
+⚠️ Only **Sheet1** may be published. File → Share → **Publish to web** → under Link, choose **Sheet1** (not "Entire document") → make sure "Automatically republish" is on. If the whole document is published, anyone can read Costs and Inbox.
+
+## Setup (once)
+
+### 1. Vercel → autoprimecars → Settings → Environment Variables (Production)
+
+| Name | Value |
+|---|---|
+| `TELEGRAM_BOT_TOKEN` | from @BotFather ✅ done |
+| `VERCEL_DEPLOY_HOOK` | deploy hook URL ✅ done |
+| `CRON_SECRET` | the shared secret ✅ done (see "Changing the secret") |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Cloudinary → Settings → API Keys |
+| `GEMINI_API_KEY` | your Gemini key (the Wokbook one is fine) |
+| `SHEET_SCRIPT_URL` | from step 2 |
+| `OWNER_CHAT_ID` | from step 4 |
+
+### 2. Sheet script
+
+1. Sheet → **Extensions → Apps Script**. Replace `Code.gs` with all of `apps-script.gs`, save.
+2. Gear icon (**Project Settings**) → **Script properties** → add:
+   - `SECRET` = same value as `CRON_SECRET` in Vercel
    - `CLEANUP_URL` = `https://autoprimecars.vercel.app/api/cleanup`
-4. Back in the editor, pick `setup` in the function dropdown → **Run** → allow the permissions.
-   This adds the `DATE SOLD` column, the `Inbox` and `Archive` tabs, the sold-date stamp and the 3am daily clean-up.
-5. **Deploy → New deployment → Web app**. Execute as: *Me*. Who has access: *Anyone*. Deploy, copy the URL.
-6. In Vercel (autoprimecars → Environment Variables) add `SHEET_SCRIPT_URL` = that URL.
+   - `PHOTOS` = `drive` *(optional: only if you want photos in Google Drive instead of Cloudinary)*
+3. Pick `setup` in the function dropdown → **Run** → allow permissions. This adds DATE SOLD and the Inbox, Costs and Archive tabs, plus the nightly clean-up.
+4. **Deploy → New deployment → Web app**. Execute as *Me*, access *Anyone*. Copy the URL into Vercel as `SHEET_SCRIPT_URL`.
 
-If you edit the script later, use **Deploy → Manage deployments → Edit → New version** so the URL stays the same.
+When you change the script later: **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**. The URL stays the same.
 
-The web app is open to anyone with the URL but refuses every request without the secret.
+### 3. Put the real rate in Sheet1 C2
+
+Prices in the sheet are in dollars; the site and the bot multiply by this rate. Empty = ₦1,550.
+
+### 4. Connect the bot
+
+1. Vercel → Deployments → **Redeploy** production (new env vars only apply after a redeploy).
+2. Open `https://autoprimecars.vercel.app/api/telegram?setup=YOUR_SECRET` in a browser. You should see "Bot connected".
+3. Send `/start` to the bot. It replies with your chat ID. Add it as `OWNER_CHAT_ID` in Vercel and redeploy once more. From then on the bot only answers you.
+
+## Changing the secret
+
+One secret guards three doors: Telegram → bot, Vercel's 8pm job → bot, and bot ↔ sheet. Vercel's cron requires the name `CRON_SECRET`, so that name stays; only the value changes.
+
+Rules: **at least 32 characters, only letters, numbers, `-` and `_`** (Telegram rejects anything else).
+
+Change it in this order (the bot is offline for the few minutes in between):
+
+1. Vercel → Environment Variables → `CRON_SECRET` → Edit → new value (Production and Preview).
+2. Apps Script → Project Settings → Script properties → `SECRET` → same new value. (No redeploy of the script needed.)
+3. Vercel → **Redeploy** production.
+4. Open `https://autoprimecars.vercel.app/api/telegram?setup=NEW_SECRET` so Telegram uses the new value.
+5. Send `/start` to the bot to check it answers.
+
+If the bot goes quiet after a change, one of the four places still has the old value.
+
+## Photos: Cloudinary or Drive
+
+Default is **Cloudinary**: links in IMAGE point to Cloudinary, which resizes and compresses for phones. The bot deletes them 45 days after a sale, so it stays on the free plan.
+
+With `PHOTOS = drive`, the sheet copies each polished photo into *Drive → Cars by Youni photos → car name*, IMAGE gets the Drive links, and the Cloudinary copies are deleted. Drive photos load slower and Google can throttle them under heavy traffic.
+
+## Daily use
+
+- Forward posts any time. Forward one car at a time and let its photos finish before the next.
+- `/digest` = run the pick now. `/start` = help.
+- After Approve, **reply to the bot's question** with the price. A normal message won't be read as a price.
+- To sell: set STATUS to `Sold`. Setting it back to `Available` clears DATE SOLD.
