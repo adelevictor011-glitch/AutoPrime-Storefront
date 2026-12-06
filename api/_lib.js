@@ -1,0 +1,114 @@
+// Shared helpers for the car-scout bot. Files starting with "_" are not routes on Vercel.
+const crypto = require('crypto');
+
+const env = (k) => process.env[k] || '';
+// Lot to Listing "Showroom polish", one effect per step: the sheet's IMAGE cell splits URLs on commas.
+const XFORM = 'e_improve/e_auto_contrast/e_auto_brightness/e_saturation:25/e_sharpen:60/q_auto/f_auto';
+const FOLDER = 'carsbyyouni';
+
+// ---- buyer bands (naira) ----
+// average: used 8m–35m, new 20m–46,999,999 · affluent: used >35m, new >=47m
+function segment(priceNaira, isNew) {
+  const p = Number(priceNaira) || 0;
+  if (isNew) return p >= 47e6 ? 'affluent' : p >= 20e6 ? 'average' : null;
+  return p > 35e6 ? 'affluent' : p >= 8e6 ? 'average' : null;
+}
+
+// "18.5m", "₦18,500,000", "18.5 million", "45M" -> 18500000
+function parseNaira(s) {
+  const m = String(s || '').toLowerCase().replace(/[₦,\s]/g, '').match(/(\d+(?:\.\d+)?)(m|million|k)?/);
+  if (!m) return 0;
+  const n = parseFloat(m[1]);
+  return Math.round(m[2] === 'k' ? n * 1e3 : (m[2] || n < 1000) ? n * 1e6 : n);
+}
+
+// ---- Telegram ----
+async function tg(method, body) {
+  const r = await fetch(`https://api.telegram.org/bot${env('TELEGRAM_BOT_TOKEN')}/${method}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const d = await r.json();
+  if (!d.ok) throw new Error(`telegram ${method}: ${d.description}`);
+  return d.result;
+}
+const say = (text, extra = {}) => tg('sendMessage', { chat_id: env('OWNER_CHAT_ID'), text, parse_mode: 'HTML', ...extra });
+
+async function tgFileDataUri(fileId) {
+  const f = await tg('getFile', { file_id: fileId });
+  const r = await fetch(`https://api.telegram.org/file/bot${env('TELEGRAM_BOT_TOKEN')}/${f.file_path}`);
+  if (!r.ok) throw new Error('telegram file ' + r.status);
+  return 'data:image/jpeg;base64,' + Buffer.from(await r.arrayBuffer()).toString('base64');
+}
+
+// ---- Google Sheet (via the Apps Script web app in sheet/apps-script.gs) ----
+async function sheet(action, data = {}) {
+  const r = await fetch(env('SHEET_SCRIPT_URL'), {
+    method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify({ secret: env('CRON_SECRET'), action, ...data }),
+  });
+  const d = await r.json();
+  if (d.error) throw new Error('sheet ' + action + ': ' + d.error);
+  return d;
+}
+
+// ---- Gemini ----
+async function gemini(system, user) {
+  const model = env('GEMINI_MODEL') || 'gemini-flash-latest';
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env('GEMINI_API_KEY') },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: 'user', parts: [{ text: user }] }],
+      generationConfig: { responseMimeType: 'application/json' },
+    }),
+  });
+  const d = await r.json();
+  const text = d.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+  if (!text) throw new Error('gemini: ' + JSON.stringify(d.error || d).slice(0, 200));
+  return JSON.parse(text.replace(/```json|```/g, ''));
+}
+
+// ---- Cloudinary ----
+function cloudSign(params) {
+  const s = Object.keys(params).sort().map((k) => `${k}=${params[k]}`).join('&');
+  return crypto.createHash('sha1').update(s + env('CLOUDINARY_API_SECRET')).digest('hex');
+}
+
+async function cloudUpload(dataUri, folder) {
+  const params = { folder, timestamp: Math.floor(Date.now() / 1000) };
+  const form = new URLSearchParams({ ...params, file: dataUri, api_key: env('CLOUDINARY_API_KEY'), signature: cloudSign(params) });
+  const r = await fetch(`https://api.cloudinary.com/v1_1/${env('CLOUDINARY_CLOUD_NAME')}/image/upload`, { method: 'POST', body: form });
+  const d = await r.json();
+  if (!d.public_id) throw new Error('cloudinary upload: ' + JSON.stringify(d.error || d).slice(0, 200));
+  return `https://res.cloudinary.com/${env('CLOUDINARY_CLOUD_NAME')}/image/upload/${XFORM}/${d.public_id}`;
+}
+
+// Pulls "carsbyyouni/12/abc" out of a delivery URL; ignores anything not on our cloud/folder.
+function publicIdFromUrl(url) {
+  const m = String(url).match(/res\.cloudinary\.com\/([^/]+)\/image\/upload\/(?:.*?\/)?(carsbyyouni\/[^.?\s]+?)(?:\.\w+)?$/);
+  return m && m[1] === env('CLOUDINARY_CLOUD_NAME') ? m[2] : null;
+}
+
+async function cloudDelete(publicIds) {
+  if (!publicIds.length) return 0;
+  const auth = Buffer.from(`${env('CLOUDINARY_API_KEY')}:${env('CLOUDINARY_API_SECRET')}`).toString('base64');
+  const qs = publicIds.map((id) => 'public_ids[]=' + encodeURIComponent(id)).join('&');
+  const r = await fetch(`https://api.cloudinary.com/v1_1/${env('CLOUDINARY_CLOUD_NAME')}/resources/image/upload?${qs}`, {
+    method: 'DELETE', headers: { Authorization: 'Basic ' + auth },
+  });
+  const d = await r.json();
+  return Object.values(d.deleted || {}).filter((v) => v === 'deleted').length;
+}
+
+const rebuild = () => env('VERCEL_DEPLOY_HOOK') ? fetch(env('VERCEL_DEPLOY_HOOK'), { method: 'POST' }) : null;
+
+const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const fmtN = (n) => '₦' + (n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'm' : Math.round(n).toLocaleString('en-NG'));
+
+// Constant-time secret check.
+function okSecret(given) {
+  const a = Buffer.from(String(given || '')), b = Buffer.from(env('CRON_SECRET'));
+  return b.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+module.exports = { env, XFORM, FOLDER, segment, parseNaira, tg, say, tgFileDataUri, sheet, gemini, cloudSign, cloudUpload, publicIdFromUrl, cloudDelete, rebuild, esc, fmtN, okSecret };
