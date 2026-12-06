@@ -9,7 +9,7 @@ module.exports = async (req, res) => {
     let deleted = 0;
     for (let i = 0; i < ids.length; i += 100) deleted += await cloudDelete(ids.slice(i, i + 100)); // API limit: 100 per call
     await rebuild();
-    await say(`🧹 Archived ${(b.names || []).length} sold car(s) after 45 days: ${esc((b.names || []).join(', '))}. Deleted ${deleted} photos.`).catch(() => {});
+    await say(`🧹 Archived ${(b.names || []).length} sold car(s) after 45 days: ${esc((b.names || []).join(', '))}. Removed ${deleted + (Number(b.driveFiles) || 0)} photos.`).catch(() => {});
     res.json({ deleted });
   } catch (e) {
     res.status(500).json({ error: e.message });

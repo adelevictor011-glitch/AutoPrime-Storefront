@@ -1,6 +1,6 @@
 // Telegram webhook for the car-scout bot.
 // Forward car posts here → they wait in the Inbox tab → daily pick → Approve → selling price → listed on the site.
-const { env, FOLDER, parseNaira, tg, say, tgFileDataUri, sheet, gemini, cloudUpload, rebuild, esc, fmtN, okSecret } = require('./_lib');
+const { env, FOLDER, parseNaira, tg, say, tgFileDataUri, sheet, gemini, cloudUpload, publicIdFromUrl, cloudDelete, rebuild, esc, fmtN, okSecret } = require('./_lib');
 const { runDigest } = require('./digest');
 
 const HELP = `Forward car posts to me (photos + details). I keep them in the Inbox tab.
@@ -34,6 +34,8 @@ async function listCar(id, sellText) {
       'DATE IN': new Date().toISOString().slice(0, 10),
     },
   });
+  // The sheet script copied the polished photos to Drive; drop the Cloudinary copies to stay on the free plan.
+  await cloudDelete(urls.map(publicIdFromUrl).filter(Boolean)).catch(() => {});
   await rebuild();
   await say(`✅ <b>#${id} ${esc(d.name)}</b> is on the site at ${fmtN(sell)}. Pages refresh in a few minutes.\n\nWhatsApp caption:\n\n${esc(copy.whatsapp)}`);
 }

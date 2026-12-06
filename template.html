@@ -788,7 +788,7 @@ html, body { overflow-x: clip; }
             const [condition, setCondition] = useState('All');
             const [fuel, setFuel] = useState('All');
             const [sortBy, setSortBy] = useState('featured');
-            const [bodyType, setBodyType] = useState('All');
+            const [priceBand, setPriceBand] = useState('All');
             const [req, setReq] = useState({ make: '', budget: '' });
             const [tradeIn, setTradeIn] = useState({ car: '', year: '', condition: '', want: '', name: '', phone: '' });
             const [finance, setFinance] = useState({ vehicle: '', down: '', monthly: '', timeline: '', name: '', phone: '' });
@@ -820,8 +820,7 @@ html, body { overflow-x: clip; }
                             status: cols[5] || 'Available',
                             images: (cols[6] || '').split(',').map(cleanImg).filter(i => i !== ''),
                             description: cols[7] || '',
-                            video: cols[8] || '',
-                            body: cols[9] || ''
+                            video: cols[8] || ''
                         };
                     });
 
@@ -842,21 +841,24 @@ html, body { overflow-x: clip; }
             const slugFor = (car) => { const i = cars.indexOf(car); return i >= 0 ? slugs[i] : slugify(car.name); };
             const conditions = useMemo(() => ['All', ...Array.from(new Set(cars.map(c => c.category).filter(Boolean)))], [cars]);
             const fuels = useMemo(() => ['All', ...Array.from(new Set(cars.map(c => c.power).filter(Boolean)))], [cars]);
-            const bodies = useMemo(() => ['All', ...Array.from(new Set(cars.map(c => c.body).filter(Boolean)))], [cars]);
+            // Naira bands on the selling price (PRICE × rate); the same breakpoints the scout bot uses.
+            const PRICE_BANDS = { 'Under ₦20m': [0, 20e6], '₦20m – ₦35m': [20e6, 35e6], '₦35m – ₦47m': [35e6, 47e6], '₦47m and above': [47e6, Infinity] };
+            const priceBands = ['All', ...Object.keys(PRICE_BANDS)];
+            const inBand = (c) => { if (priceBand === 'All') return true; const n = c.basePrice * (rates.NGN || 1), [lo, hi] = PRICE_BANDS[priceBand]; return c.basePrice > 0 && n >= lo && n < hi; };
             const filtered = useMemo(() => {
                 const q = search.trim().toLowerCase();
                 let list = cars.filter(c =>
                     (!q || c.name.toLowerCase().includes(q)) &&
                     (condition === 'All' || c.category === condition) &&
                     (fuel === 'All' || c.power === fuel) &&
-                    (bodyType === 'All' || c.body === bodyType)
+                    inBand(c)
                 );
                 if (sortBy === 'price-asc') list = [...list].sort((a, b) => a.basePrice - b.basePrice);
                 else if (sortBy === 'price-desc') list = [...list].sort((a, b) => b.basePrice - a.basePrice);
                 return list;
-            }, [cars, search, condition, fuel, bodyType, sortBy]);
-            const activeFilters = (condition !== 'All' ? 1 : 0) + (fuel !== 'All' ? 1 : 0) + (bodyType !== 'All' ? 1 : 0) + (search.trim() !== '' ? 1 : 0);
-            const resetFilters = () => { setSearch(''); setCondition('All'); setFuel('All'); setBodyType('All'); setSortBy('featured'); };
+            }, [cars, search, condition, fuel, priceBand, rates, sortBy]);
+            const activeFilters = (condition !== 'All' ? 1 : 0) + (fuel !== 'All' ? 1 : 0) + (priceBand !== 'All' ? 1 : 0) + (search.trim() !== '' ? 1 : 0);
+            const resetFilters = () => { setSearch(''); setCondition('All'); setFuel('All'); setPriceBand('All'); setSortBy('featured'); };
 
             if (loading) return (
                 <div className="h-screen flex flex-col items-center justify-center bg-ink text-white px-6 text-center">
@@ -918,7 +920,7 @@ html, body { overflow-x: clip; }
                                 {[
                                     { label: 'Condition', list: conditions, value: condition, set: setCondition },
                                     { label: 'Fuel type', list: fuels, value: fuel, set: setFuel },
-                                    { label: 'Body type', list: bodies, value: bodyType, set: setBodyType },
+                                    { label: 'Price', list: priceBands, value: priceBand, set: setPriceBand },
                                 ].filter(f => f.list.length > 1).map(f => (
                                     <label key={f.label} className="flex flex-col gap-1">
                                         <span className="pl-1 text-[10px] font-black uppercase tracking-widest text-slate-400">{f.label}</span>

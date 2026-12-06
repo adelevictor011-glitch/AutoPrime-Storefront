@@ -6,7 +6,7 @@
  *  1. Stamps DATE SOLD when you set STATUS to Sold (clears it if you change it back).
  *  2. Every night, moves cars sold 45+ days ago to the Archive tab and tells the bot to delete their photos.
  *  3. Keeps the bot's Inbox tab (forwarded posts waiting for the daily pick).
- *  4. Adds approved cars to the inventory tab when the bot asks.
+ *  4. Adds approved cars to the inventory tab when the bot asks, saving their polished photos to Google Drive.
  */
 
 var INVENTORY = 'Sheet1';   // the tab the website reads (published CSV, gid=0)
@@ -14,6 +14,7 @@ var INBOX = 'Inbox';
 var ARCHIVE = 'Archive';
 var SOLD_DAYS = 45;
 var JOIN_SECONDS = 90;      // a message joins the previous post if it arrives within this window
+var DRIVE_FOLDER = 'Cars by Youni photos';
 var INBOX_HEAD = ['ID', 'GROUP', 'CREATED', 'UPDATED', 'TEXT', 'PHOTOS', 'STATUS', 'DATA'];
 
 function props_() { return PropertiesService.getScriptProperties(); }
@@ -65,11 +66,19 @@ function dailyCleanup() {
     String(data[r][col['IMAGE']] || '').split(',').forEach(function (u) { if (u.trim()) images.push(u.trim()); });
   });
   // Photos first: if the bot can't delete them, keep the rows and try again tomorrow.
+  var driveIds = images.map(driveId_).filter(String);
   var res = UrlFetchApp.fetch(props_().getProperty('CLEANUP_URL'), {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    payload: JSON.stringify({ secret: props_().getProperty('SECRET'), images: images, names: names }),
+    payload: JSON.stringify({ secret: props_().getProperty('SECRET'), images: images, names: names, driveFiles: driveIds.length }),
   });
   if (res.getResponseCode() !== 200) throw new Error('cleanup failed: ' + res.getContentText().slice(0, 200));
+  driveIds.forEach(function (id) {
+    try {
+      var f = DriveApp.getFileById(id), parents = f.getParents();
+      f.setTrashed(true);
+      while (parents.hasNext()) { var p = parents.next(); if (!p.getFiles().hasNext() && p.getName() !== DRIVE_FOLDER) p.setTrashed(true); }
+    } catch (err) { /* already gone */ }
+  });
   var arch = ss_().getSheetByName(ARCHIVE);
   due.forEach(function (r) { arch.appendRow(data[r].concat([new Date()])); });
   due.reverse().forEach(function (r) { sh.deleteRow(r + 1); });
@@ -152,13 +161,28 @@ function list_(id, row) {
   for (var i = 1; i < rows.length; i++) if (String(rows[i][0]) === String(id)) at = i;
   if (at < 0) return { error: 'no such car' };
   if (rows[at][6] === 'listed') return { error: 'already listed' };
+  if (row.IMAGE) row.IMAGE = toDrive_(String(row.IMAGE).split(','), row.NAME + ' #' + id).join(',');
   var sh = ss_().getSheetByName(INVENTORY), col = cols_(sh), line = [];
   for (var k = 0; k < sh.getLastColumn(); k++) line.push('');
   Object.keys(row).forEach(function (key) { var c = col[norm_(key)]; if (c !== undefined) line[c] = row[key]; });
   sh.appendRow(line);
   inbox.getRange(at + 1, 7).setValue('listed');
-  return { ok: true };
+  return { ok: true, images: row.IMAGE };
 }
+
+// Saves each polished photo into its own car folder on Drive, viewable by anyone with the link.
+function toDrive_(urls, carName) {
+  var root = DriveApp.getFoldersByName(DRIVE_FOLDER);
+  root = root.hasNext() ? root.next() : DriveApp.createFolder(DRIVE_FOLDER);
+  var folder = root.createFolder(carName);
+  return urls.map(function (u, i) {
+    var blob = UrlFetchApp.fetch(u.trim().replace('/f_auto/', '/f_jpg/')).getBlob().setName(carName + ' ' + (i + 1) + '.jpg');
+    var f = folder.createFile(blob);
+    f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    return 'https://drive.google.com/uc?id=' + f.getId();
+  });
+}
+function driveId_(u) { var m = String(u).indexOf('drive.google.com') >= 0 && String(u).match(/[-\w]{25,}/); return m ? m[0] : ''; }
 
 // ---------- helpers ----------
 function item_(r) {

@@ -10,7 +10,7 @@
   ],
   "functions": {
     "api/telegram.js": {
-      "maxDuration": 60
+      "maxDuration": 120
     },
     "api/digest.js": {
       "maxDuration": 60

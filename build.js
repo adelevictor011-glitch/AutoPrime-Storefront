@@ -41,8 +41,7 @@ function parseSheet(text) {
       status: cols[5] || 'Available',
       images: (cols[6] || '').split(',').map(cleanImg).filter(i => i !== ''),
       description: cols[7] || '',
-      video: cols[8] || '',
-      body: cols[9] || ''
+      video: cols[8] || ''
     };
   });
   const rateRow = data.find(i => i.id.toString().toUpperCase() === 'RATE');
