@@ -34,7 +34,7 @@ function parseSheet(text) {
     const cols = row.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(c => c.replace(/^"|"$/g, '').trim());
     return {
       id: cols[0] || idx,
-      name: cols[1] || 'Premium Unit',
+      name: cols[1] || '',
       basePrice: parseFloat((cols[2] || "0").replace(/[^0-9.]/g, '')) || 0,
       category: cols[3] || 'Used',
       power: cols[4] || 'Fuel',
@@ -67,7 +67,7 @@ function assignSlugs(cars) {
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
   .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const FALLBACK_IMG = 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=800';
+const FALLBACK_IMG = `${SITE}/og-image.png`;
 // "Price on request" when there is no real price (fixes ₦0 listings)
 const priceLabel = (base, rate) => (base > 0) ? ('₦' + Math.round(base * rate).toLocaleString('en-NG')) : 'Price on request';
 const CONTACT_EMAIL = "carsbyyouni@gmail.com";
@@ -84,7 +84,7 @@ function renderCards(cars, rate, slugs) {
     return `      <article style="background:#fff;border:1px solid #f1f5f9;border-radius:24px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.06)">
         <a href="${href}" style="text-decoration:none;color:inherit;display:block">
           <div style="height:220px;background:#fcfcfc;display:flex;align-items:center;justify-content:center;padding:20px">
-            <img src="${esc(img)}" alt="${esc(c.name)}" loading="lazy" style="max-width:100%;max-height:100%;object-fit:contain">
+            <img src="${esc(img)}" alt="${esc(c.name)}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} style="max-width:100%;max-height:100%;object-fit:contain">
           </div>
           <div style="padding:24px 24px 0">
             <div style="font:700 10px/1.4 'DM Sans',sans-serif;letter-spacing:.15em;text-transform:uppercase;color:#94a3b8">${esc(c.category)} &middot; ${esc(c.power)}${sold ? ' &middot; Sold' : ''}</div>

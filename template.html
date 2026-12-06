@@ -402,6 +402,8 @@ ol,ul{list-style:none;margin:0;padding:0}
 
 /* ---- component styles ---- */
 body { font-family: 'DM Sans', sans-serif; scroll-behavior: smooth; }
+html, body { overflow-x: clip; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 .font-display { font-family: 'Fraunces', serif; }
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 .sold-stencil { text-shadow: 0 0 20px rgba(220, 38, 38, 0.5); }
@@ -438,7 +440,7 @@ body { font-family: 'DM Sans', sans-serif; scroll-behavior: smooth; }
     <div id="root"><!--YC:CARDS--></div>
     <noscript>
       <div style="max-width:640px;margin:40px auto;padding:24px;font-family:sans-serif;line-height:1.6">
-        <h1>Cars by Youni — Quality Cars in Nigeria, Delivered Nationwide</h1>
+        <h1>Cars by Youni: Quality Cars, Delivered Nationwide</h1>
         <p>Cars by Youni sources, inspects and delivers quality vehicles across Nigeria — new, foreign-used and local-used cars, including electric, hybrid and CNG options. A division of Made by Youni Ltd (RC 9411546).</p>
         <p>Please enable JavaScript to browse live inventory, or email us at carsbyyouni@gmail.com.</p>
       </div>
@@ -522,7 +524,7 @@ body { font-family: 'DM Sans', sans-serif; scroll-behavior: smooth; }
         };
 
         // --- COMPONENT: IMAGE GALLERY (fluid swipe + floating nav) ---
-        const GALLERY_FALLBACK = 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=800';
+        const GALLERY_FALLBACK = '/og-image.png';
         const Gallery = ({ images, alt = '', disabled = false }) => {
             const imgs = (images && images.length) ? images : [GALLERY_FALLBACK];
             const count = imgs.length;
@@ -798,7 +800,7 @@ body { font-family: 'DM Sans', sans-serif; scroll-behavior: smooth; }
                         const cols = row.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(c => c.replace(/^"|"$/g, '').trim());
                         return {
                             id: cols[0] || idx,
-                            name: cols[1] || 'Premium Unit',
+                            name: cols[1] || '',
                             basePrice: parseFloat((cols[2] || "0").replace(/[^0-9.]/g, '')) || 0,
                             category: cols[3] || 'Used',
                             power: cols[4] || 'Fuel', 
