@@ -427,6 +427,11 @@ html, body { overflow-x: clip; }
 .mobile-tab-active::after { content: ''; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; background: rgb(var(--amber)); border-radius: 50%; }
 
 /* form-class backfill */
+.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pl-1{padding-left:.25rem}
+.text-\[11px\]{font-size:11px}
+.cursor-pointer{cursor:pointer}
+.text-left{text-align:left}
 .bg-white\/10{background-color:rgb(var(--surface) / 0.1)}
 .ring-amber{--tw-ring-color:rgb(var(--amber))}
 .gap-5{gap:1.25rem}
@@ -849,7 +854,7 @@ html, body { overflow-x: clip; }
                 if (sortBy === 'price-asc') list = [...list].sort((a, b) => a.basePrice - b.basePrice);
                 else if (sortBy === 'price-desc') list = [...list].sort((a, b) => b.basePrice - a.basePrice);
                 return list;
-            }, [cars, search, condition, fuel, sortBy]);
+            }, [cars, search, condition, fuel, bodyType, sortBy]);
             const activeFilters = (condition !== 'All' ? 1 : 0) + (fuel !== 'All' ? 1 : 0) + (bodyType !== 'All' ? 1 : 0) + (search.trim() !== '' ? 1 : 0);
             const resetFilters = () => { setSearch(''); setCondition('All'); setFuel('All'); setBodyType('All'); setSortBy('featured'); };
 
@@ -908,27 +913,21 @@ html, body { overflow-x: clip; }
                                 <span className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-300"><Icon name="search" className="w-5 h-5"/></span>
                                 <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search make or model..." aria-label="Search vehicles" className="w-full bg-white border border-slate-100 rounded-2xl md:rounded-[1.5rem] pl-14 pr-5 py-4 md:py-5 text-sm md:text-base font-medium shadow-sm outline-none focus:ring-4 ring-blue-50 transition-all" />
                             </div>
-                            {conditions.length > 1 && (
-                                <div className="flex flex-wrap justify-center gap-2 md:gap-3 mb-3">
-                                    {conditions.map(c => (
-                                        <button key={c} onClick={() => setCondition(c)} className={`px-5 md:px-7 py-2 md:py-2.5 rounded-xl md:rounded-2xl text-[9px] md:text-[11px] font-black uppercase tracking-widest transition-all ${condition === c ? 'bg-ink text-white shadow-lg' : 'bg-white text-slate-400 border border-slate-100 hover:border-slate-300'}`}>{c}</button>
-                                    ))}
-                                </div>
-                            )}
-                            {fuels.length > 1 && (
-                                <div className="flex flex-wrap justify-center gap-2 mb-6 md:mb-8">
-                                    {fuels.map(fl => (
-                                        <button key={fl} onClick={() => setFuel(fl)} className={`px-4 md:px-5 py-1.5 md:py-2 rounded-full text-[8px] md:text-[10px] font-black uppercase tracking-widest transition-all ${fuel === fl ? 'bg-amber text-ink shadow' : 'bg-slate-100 text-slate-400 hover:bg-slate-200'}`}>{fl}</button>
-                                    ))}
-                                </div>
-                            )}
-                            {bodies.length > 1 && (
-                                <div className="flex flex-wrap justify-center gap-2 md:gap-3 mb-6 md:mb-8">
-                                    {bodies.map(b => (
-                                        <button key={b} onClick={() => setBodyType(b)} className={`px-5 md:px-6 py-2.5 md:py-3 rounded-xl md:rounded-2xl text-[9px] md:text-[11px] font-black uppercase tracking-widest transition-all ${bodyType === b ? 'bg-ink text-white shadow-lg' : 'bg-white text-slate-400 border border-slate-100 hover:border-slate-300'}`}>{b}</button>
-                                    ))}
-                                </div>
-                            )}
+                            {/* Filters: labelled dropdowns instead of pill rows */}
+                            <div className="grid grid-cols-3 gap-2 md:gap-4 mb-6 md:mb-8">
+                                {[
+                                    { label: 'Condition', list: conditions, value: condition, set: setCondition },
+                                    { label: 'Fuel type', list: fuels, value: fuel, set: setFuel },
+                                    { label: 'Body type', list: bodies, value: bodyType, set: setBodyType },
+                                ].filter(f => f.list.length > 1).map(f => (
+                                    <label key={f.label} className="flex flex-col gap-1">
+                                        <span className="pl-1 text-[10px] font-black uppercase tracking-widest text-slate-400">{f.label}</span>
+                                        <select value={f.value} onChange={e => f.set(e.target.value)} className="w-full bg-white border border-slate-100 rounded-xl px-3 py-3 text-[11px] md:text-xs font-bold shadow-sm outline-none focus:ring-4 ring-blue-50 cursor-pointer">
+                                            {f.list.map(o => <option key={o} value={o}>{o}</option>)}
+                                        </select>
+                                    </label>
+                                ))}
+                            </div>
                             <div className="flex flex-wrap items-center justify-center gap-4 md:gap-6">
                                 <div className="flex items-center gap-2">
                                     <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-slate-400">Sort</span>
