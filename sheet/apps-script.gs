@@ -55,6 +55,7 @@ function stampSold(e) {
 
 // ---------- 2. nightly 45-day archive ----------
 function dailyCleanup() {
+  purgeInbox_();
   var sh = ss_().getSheetByName(INVENTORY), col = cols_(sh);
   var data = sh.getDataRange().getValues();
   var cutoff = Date.now() - SOLD_DAYS * 864e5, due = [];
@@ -85,6 +86,14 @@ function dailyCleanup() {
   var arch = ss_().getSheetByName(ARCHIVE);
   due.forEach(function (r) { arch.appendRow(data[r].concat([new Date()])); });
   due.reverse().forEach(function (r) { sh.deleteRow(r + 1); });
+}
+
+// Forwarded posts hold sellers' names and numbers: drop handled ones after 30 days (keep only what you need).
+function purgeInbox_() {
+  var sh = ss_().getSheetByName(INBOX), rows = sh.getDataRange().getValues(), cutoff = Date.now() - 30 * 864e5;
+  for (var i = rows.length - 1; i > 0; i--) {
+    if (rows[i][6] !== 'collecting' && rows[i][6] !== 'sent' && new Date(rows[i][3]).getTime() < cutoff) sh.deleteRow(i + 1);
+  }
 }
 
 // ---------- 3 & 4. web endpoint for the bot ----------

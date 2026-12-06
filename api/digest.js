@@ -23,12 +23,15 @@ async function runDigest() {
 
   const ads = items.map((it) => ({ id: it.id, photos: it.photos.length, text: String(it.text || '').slice(0, 1500) }));
   const scored = await gemini(SYSTEM, JSON.stringify(ads));
-  const byId = new Map((Array.isArray(scored) ? scored : []).map((s) => [String(s.id), s]));
+  const list = Array.isArray(scored) ? scored : Array.isArray(scored?.items) ? scored.items : Object.values(scored || {}).find(Array.isArray) || [];
+  const byId = new Map(list.map((s) => [String(s.id), s]));
+  if (!byId.size) throw new Error('Gemini returned no scores; posts kept in the Inbox for the next run');
 
   const ranked = [], updates = [];
   let outside = 0, noPhoto = 0;
   for (const it of items) {
-    const s = byId.get(String(it.id)) || {};
+    const s = byId.get(String(it.id));
+    if (!s) continue; // not scored this time: stays 'collecting' for the next run
     const naira = parseNaira(s.price);
     const seg = segment(naira, s.is_new);
     const data = { ...s, naira, segment: seg };

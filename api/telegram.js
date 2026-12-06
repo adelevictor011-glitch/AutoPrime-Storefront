@@ -29,11 +29,11 @@ async function listCar(id, sellText) {
   const listed = await sheet('list', {
     id,
     row: {
-      ID: 'CBY-' + id, NAME: d.name, PRICE: Math.round(sell / c.rate), CATEGORY: d.category || 'Used',
+      ID: 'CBY-' + id, NAME: d.name, PRICE: sell / c.rate, // unrounded so PRICE × rate shows your exact naira price on the site CATEGORY: d.category || 'Used',
       POWER: d.power || 'Fuel', STATUS: 'Available', IMAGE: urls.join(','), DESCRIPTION: copy.description,
       'DATE IN': new Date().toISOString().slice(0, 10),
     },
-    cost: d.naira ? Math.round(d.naira / c.rate) : 0, // asking price, same dollar units as PRICE; goes to the private Costs tab
+    cost: d.naira ? d.naira / c.rate : 0, // asking price, same dollar units as PRICE; goes to the private Costs tab
   });
   // If the sheet copied the photos to Drive (PHOTOS = drive), drop the Cloudinary copies to stay on the free plan.
   if (String(listed.images || '').includes('drive.google.com')) await cloudDelete(urls.map(publicIdFromUrl).filter(Boolean)).catch(() => {});
