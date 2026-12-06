@@ -81,25 +81,25 @@ function renderCards(cars, rate, slugs) {
     const img = c.images[0] || FALLBACK_IMG;
     const sold = String(c.status).toLowerCase() === 'sold';
     const href = `/showroom/${slugs[i]}`;
-    return `      <article style="background:#fff;border:1px solid #f1f5f9;border-radius:24px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.06)">
+    return `      <article style="background:rgb(var(--surface));border:1px solid rgb(var(--n100));border-radius:24px;overflow:hidden;box-shadow:0 10px 30px rgb(var(--ink) / .06)">
         <a href="${href}" style="text-decoration:none;color:inherit;display:block">
-          <div style="height:220px;background:#fcfcfc;display:flex;align-items:center;justify-content:center;padding:20px">
+          <div style="height:220px;background:rgb(var(--surface));display:flex;align-items:center;justify-content:center;padding:20px">
             <img src="${esc(img)}" alt="${esc(c.name)}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} style="max-width:100%;max-height:100%;object-fit:contain">
           </div>
           <div style="padding:24px 24px 0">
-            <div style="font:700 10px/1.4 'DM Sans',sans-serif;letter-spacing:.15em;text-transform:uppercase;color:#94a3b8">${esc(c.category)} &middot; ${esc(c.power)}${sold ? ' &middot; Sold' : ''}</div>
-            <h3 style="font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:22px;color:#0d0d0f;margin:8px 0 0">${esc(c.name)}</h3>
-            <div style="font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:24px;color:#0d0d0f;margin-top:10px">${esc(priceLabel(c.basePrice, rate))}</div>
+            <div style="font:700 10px/1.4 'DM Sans',sans-serif;letter-spacing:.15em;text-transform:uppercase;color:rgb(var(--n400))">${esc(c.category)} &middot; ${esc(c.power)}${sold ? ' &middot; Sold' : ''}</div>
+            <h3 style="font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:22px;color:rgb(var(--ink));margin:8px 0 0">${esc(c.name)}</h3>
+            <div style="font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:24px;color:rgb(var(--ink));margin-top:10px">${esc(priceLabel(c.basePrice, rate))}</div>
           </div>
         </a>
         <div style="padding:16px 24px 24px">
-          <a href="${href}" style="display:inline-block;background:#0d0d0f;color:#fff;padding:12px 22px;border-radius:16px;font:900 11px/1 'DM Sans',sans-serif;letter-spacing:.15em;text-transform:uppercase;text-decoration:none">${sold ? 'View (Sold)' : 'View details'}</a>
+          <a href="${href}" style="display:inline-block;background:rgb(var(--ink));color:rgb(var(--surface));padding:12px 22px;border-radius:16px;font:900 11px/1 'DM Sans',sans-serif;letter-spacing:.15em;text-transform:uppercase;text-decoration:none">${sold ? 'View (Sold)' : 'View details'}</a>
         </div>
       </article>`;
   }).join('\n');
   return `<section aria-label="Available vehicles" style="max-width:1120px;margin:0 auto;padding:48px 24px;font-family:'DM Sans',sans-serif">
-    <h2 style="font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:32px;color:#0d0d0f;text-align:center;margin:0 0 8px">Available Vehicles</h2>
-    <p style="text-align:center;color:#64748b;margin:0 0 32px">${cars.length} vehicle${cars.length === 1 ? '' : 's'} in stock &middot; sourced, inspected and delivered nationwide across Nigeria.</p>
+    <h2 style="font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:32px;color:rgb(var(--ink));text-align:center;margin:0 0 8px">Available Vehicles</h2>
+    <p style="text-align:center;color:rgb(var(--n500));margin:0 0 32px">${cars.length} vehicle${cars.length === 1 ? '' : 's'} in stock &middot; sourced, inspected and delivered nationwide across Nigeria.</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:28px">
 ${items}
     </div>
@@ -254,6 +254,22 @@ async function getCsv() {
   return await res.text();
 }
 
+// Compile the page's JSX once at deploy, so phones skip downloading and running Babel in the browser.
+// If esbuild is missing or the compile fails, the page keeps in-browser Babel and still works.
+function precompile(html) {
+  const m = html.match(/<script type="text\/babel">([\s\S]*?)<\/script>/);
+  if (!m) return html;
+  try {
+    const js = require('esbuild').transformSync(m[1], { loader: 'jsx', minify: true, target: 'es2018' }).code;
+    console.log(`[build] precompiled JSX (${(m[1].length / 1024).toFixed(0)} KB -> ${(js.length / 1024).toFixed(0)} KB), Babel dropped`);
+    return html.replace(m[0], () => `<script>${js}</script>`)
+      .replace(/\s*<script src="https:\/\/unpkg\.com\/@babel\/standalone\/babel\.min\.js"><\/script>/, '');
+  } catch (e) {
+    console.warn('[build] JSX precompile failed, keeping in-browser Babel:', e.message);
+    return html;
+  }
+}
+
 async function main() {
   const template = fs.readFileSync(path.join(__dirname, 'template.html'), 'utf8');
   let cars = [], rate = 1550, ok = false;
@@ -266,7 +282,7 @@ async function main() {
   }
 
   const slugs = ok ? assignSlugs(cars) : [];
-  const html = template
+  const html = precompile(template)
     .replace('<!--YC:ITEMLIST-->', ok ? renderItemList(cars, rate, slugs) : '')
     .replace('<!--YC:INITIAL-->', ok ? renderSeed(cars, rate) : '')
     .replace('<!--YC:CARDS-->', ok ? renderCards(cars, rate, slugs) : '');

@@ -41,6 +41,7 @@
     <link rel="manifest" href="/manifest.webmanifest">
 
     <!-- TECH STACK (CDN) -->
+    <!-- shortcut: React still loads from unpkg (cached by most phones); bundle it locally if unpkg ever slows or goes down -->
     <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
@@ -48,6 +49,13 @@
 
     <style>
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;0,9..144,900;1,9..144,700;1,9..144,900&family=DM+Sans:wght@400;500;700&display=swap');
+:root{
+  /* Cars by Youni brand: ink, amber, paper, plus warm neutrals mixed from them (were Tailwind slate). Channels, so alpha works: rgb(var(--ink) / .5) */
+  --ink:13 13 15; --amber:245 166 35; --paper:246 245 242; --surface:252 251 248; --danger:220 38 38;
+  --amber-50:253 244 227; --amber-100:251 231 196; --amber-200:247 212 146;
+  --n50:249 248 245; --n100:239 237 232; --n200:226 223 216; --n300:204 199 190;
+  --n400:116 110 100; --n500:96 91 83; --n900:28 26 23;
+}
 
 /* Cars by Youni — precompiled utilities (no CDN). */
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:currentColor}
@@ -62,7 +70,7 @@ button,input,select,textarea{font-family:inherit;font-size:100%;font-weight:inhe
 button,select{text-transform:none}
 button,[type=button],[type=submit]{-webkit-appearance:button;background-color:transparent;background-image:none;cursor:pointer}
 input,select,textarea{background-color:transparent}
-::placeholder{color:#94a3b8;opacity:1}
+::placeholder{color:rgb(var(--n400));opacity:1}
 :disabled{cursor:default}
 ol,ul{list-style:none;margin:0;padding:0}
 :root{--tw-tx:0;--tw-ty:0;--tw-rot:0;--tw-skx:0;--tw-sx:1;--tw-sy:1}
@@ -79,41 +87,41 @@ ol,ul{list-style:none;margin:0;padding:0}
 .backdrop-blur{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}
 .backdrop-blur-2xl{-webkit-backdrop-filter:blur(40px);backdrop-filter:blur(40px);}
 .backdrop-blur-md{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);}
-.bg-\[\#fcfcfc\]{background-color:#fcfcfc;}
-.bg-amber{background-color:rgb(245 166 35);}
-.bg-black{background-color:rgb(0 0 0);}
-.bg-ink{background-color:rgb(13 13 15);}
-.bg-paper{background-color:rgb(246 245 242);}
-.bg-red-600{background-color:rgb(220 38 38);}
-.bg-slate-100{background-color:rgb(241 245 249);}
-.bg-slate-200{background-color:rgb(226 232 240);}
-.bg-slate-300{background-color:rgb(203 213 225);}
-.bg-slate-50{background-color:rgb(248 250 252);}
-.bg-slate-50\/50{background-color:rgba(248,250,252,0.5);}
-.bg-slate-900{background-color:rgb(15 23 42);}
-.bg-slate-950\/85{background-color:rgba(2,6,23,0.85);}
-.bg-slate-950\/98{background-color:rgba(2,6,23,0.98);}
-.bg-white{background-color:rgb(255 255 255);}
-.bg-white\/20{background-color:rgba(255,255,255,0.2);}
-.bg-white\/60{background-color:rgba(255,255,255,0.6);}
-.bg-white\/95{background-color:rgba(255,255,255,0.95);}
+.bg-\[\rgb(var(--surface))\]{background-color:rgb(var(--surface));}
+.bg-amber{background-color:rgb(var(--amber));}
+.bg-black{background-color:rgb(var(--ink));}
+.bg-ink{background-color:rgb(var(--ink));}
+.bg-paper{background-color:rgb(var(--paper));}
+.bg-red-600{background-color:rgb(var(--danger));}
+.bg-slate-100{background-color:rgb(var(--n100));}
+.bg-slate-200{background-color:rgb(var(--n200));}
+.bg-slate-300{background-color:rgb(var(--n300));}
+.bg-slate-50{background-color:rgb(var(--n50));}
+.bg-slate-50\/50{background-color:rgb(var(--n50) / 0.5);}
+.bg-slate-900{background-color:rgb(var(--n900));}
+.bg-slate-950\/85{background-color:rgb(var(--ink) / 0.85);}
+.bg-slate-950\/98{background-color:rgb(var(--ink) / 0.98);}
+.bg-white{background-color:rgb(var(--surface));}
+.bg-white\/20{background-color:rgb(var(--surface) / 0.2);}
+.bg-white\/60{background-color:rgb(var(--surface) / 0.6);}
+.bg-white\/95{background-color:rgb(var(--surface) / 0.95);}
 .block{display:block;}
 .border{border-width:1px;}
 .border-4{border-width:4px;}
 .border-b{border-bottom-width:1px;}
-.border-slate-100{border-color:rgb(241 245 249);}
-.border-slate-50{border-color:rgb(248 250 252);}
+.border-slate-100{border-color:rgb(var(--n100));}
+.border-slate-50{border-color:rgb(var(--n50));}
 .border-t{border-top-width:1px;}
-.border-white{border-color:rgb(255 255 255);}
-.border-white\/10{border-color:rgba(255,255,255,0.1);}
-.border-white\/70{border-color:rgba(255,255,255,0.7);}
+.border-white{border-color:rgb(var(--surface));}
+.border-white\/10{border-color:rgb(var(--surface) / 0.1);}
+.border-white\/70{border-color:rgb(var(--surface) / 0.7);}
 .bottom-0{bottom:0px;}
 .bottom-4{bottom:1rem;}
 .cursor-grab{cursor:grab;}
 .cursor-grabbing{cursor:grabbing;}
 .disabled\:opacity-0:disabled{opacity:0.0;}
 .disabled\:pointer-events-none:disabled{pointer-events:none;}
-.drop-shadow-2xl{filter:drop-shadow(0 25px 25px rgb(0 0 0 / 0.15));}
+.drop-shadow-2xl{filter:drop-shadow(0 25px 25px rgb(var(--ink) / 0.15));}
 .duration-300{transition-duration:300ms;}
 .duration-700{transition-duration:700ms;}
 .fill-current{fill:currentColor;}
@@ -122,7 +130,7 @@ ol,ul{list-style:none;margin:0;padding:0}
 .flex-col{flex-direction:column;}
 .flex-grow{flex-grow:1;}
 .flex-wrap{flex-wrap:wrap;}
-.focus\:ring-4:focus{box-shadow:0 0 0 4px var(--tw-ring-color,rgba(245,166,35,.5));}
+.focus\:ring-4:focus{box-shadow:0 0 0 4px var(--tw-ring-color,rgb(var(--amber) / .5));}
 .font-black{font-weight:900;}
 .font-bold{font-weight:700;}
 .font-medium{font-weight:500;}
@@ -151,16 +159,16 @@ ol,ul{list-style:none;margin:0;padding:0}
 .h-9{height:2.25rem;}
 .h-full{height:100%;}
 .hidden{display:none;}
-.hover\:bg-amber:hover{background-color:rgb(245 166 35);}
-.hover\:bg-ink:hover{background-color:rgb(13 13 15);}
-.hover\:bg-slate-400:hover{background-color:rgb(148 163 184);}
-.hover\:bg-white\/40:hover{background-color:rgba(255,255,255,0.4);}
-.hover\:bg-white\/90:hover{background-color:rgba(255,255,255,0.9);}
-.hover\:shadow-blue-200\/40:hover{box-shadow:0 12px 28px -6px rgba(247,212,146,0.4);}
-.hover\:text-amber:hover{color:rgb(245 166 35);}
-.hover\:text-blue-600:hover{color:rgb(245 166 35);}
-.hover\:text-ink:hover{color:rgb(13 13 15);}
-.hover\:text-white:hover{color:rgb(255 255 255);}
+.hover\:bg-amber:hover{background-color:rgb(var(--amber));}
+.hover\:bg-ink:hover{background-color:rgb(var(--ink));}
+.hover\:bg-slate-400:hover{background-color:rgb(var(--n400));}
+.hover\:bg-white\/40:hover{background-color:rgb(var(--surface) / 0.4);}
+.hover\:bg-white\/90:hover{background-color:rgb(var(--surface) / 0.9);}
+.hover\:shadow-blue-200\/40:hover{box-shadow:0 12px 28px -6px rgb(var(--amber-200) / 0.4);}
+.hover\:text-amber:hover{color:rgb(var(--amber));}
+.hover\:text-blue-600:hover{color:rgb(var(--amber));}
+.hover\:text-ink:hover{color:rgb(var(--ink));}
+.hover\:text-white:hover{color:rgb(var(--surface));}
 .inset-0{top:0px;right:0px;bottom:0px;left:0px;}
 .italic{font-style:italic;}
 .items-center{align-items:center;}
@@ -230,7 +238,7 @@ ol,ul{list-style:none;margin:0;padding:0}
 .right-2\.5{right:0.625rem;}
 .right-4{right:1rem;}
 .right-6{right:1.5rem;}
-.ring-blue-50{--tw-ring-color:rgb(253 244 227);}
+.ring-blue-50{--tw-ring-color:rgb(var(--amber-50));}
 .rounded-2xl{border-radius:1rem;}
 .rounded-\[0\.6rem\]{border-radius:0.6rem;}
 .rounded-\[0\.8rem\]{border-radius:0.8rem;}
@@ -241,31 +249,31 @@ ol,ul{list-style:none;margin:0;padding:0}
 .rounded-full{border-radius:9999px;}
 .rounded-xl{border-radius:0.75rem;}
 .select-none{-webkit-user-select:none;user-select:none;}
-.selection\:bg-amber::selection{background-color:rgb(245 166 35);}
-.selection\:bg-blue-100::selection{background-color:rgb(251 231 196);}
-.shadow{box-shadow:0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);}
-.shadow-2xl{box-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);}
-.shadow-amber\/30{box-shadow:0 12px 28px -6px rgba(245,166,35,0.3);}
-.shadow-lg{box-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);}
-.shadow-sm{box-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);}
-.shadow-xl{box-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);}
+.selection\:bg-amber::selection{background-color:rgb(var(--amber));}
+.selection\:bg-blue-100::selection{background-color:rgb(var(--amber-100));}
+.shadow{box-shadow:0 1px 3px 0 rgb(var(--ink) / 0.1), 0 1px 2px -1px rgb(var(--ink) / 0.1);}
+.shadow-2xl{box-shadow:0 25px 50px -12px rgb(var(--ink) / 0.25);}
+.shadow-amber\/30{box-shadow:0 12px 28px -6px rgb(var(--amber) / 0.3);}
+.shadow-lg{box-shadow:0 10px 15px -3px rgb(var(--ink) / 0.1), 0 4px 6px -4px rgb(var(--ink) / 0.1);}
+.shadow-sm{box-shadow:0 1px 2px 0 rgb(var(--ink) / 0.05);}
+.shadow-xl{box-shadow:0 20px 25px -5px rgb(var(--ink) / 0.1), 0 8px 10px -6px rgb(var(--ink) / 0.1);}
 .text-2xl{font-size:1.5rem;line-height:2rem;}
 .text-3xl{font-size:1.875rem;line-height:2.25rem;}
 .text-5xl{font-size:3rem;line-height:1;}
 .text-\[10px\]{font-size:10px;}
 .text-\[8px\]{font-size:8px;}
 .text-\[9px\]{font-size:9px;}
-.text-amber{color:rgb(245 166 35);}
-.text-blue-600{color:rgb(245 166 35);}
+.text-amber{color:rgb(var(--amber));}
+.text-blue-600{color:rgb(var(--amber));}
 .text-center{text-align:center;}
-.text-ink{color:rgb(13 13 15);}
+.text-ink{color:rgb(var(--ink));}
 .text-lg{font-size:1.125rem;line-height:1.75rem;}
-.text-slate-300{color:rgb(203 213 225);}
-.text-slate-400{color:rgb(148 163 184);}
-.text-slate-500{color:rgb(100 116 139);}
-.text-slate-900{color:rgb(15 23 42);}
+.text-slate-300{color:rgb(var(--n300));}
+.text-slate-400{color:rgb(var(--n400));}
+.text-slate-500{color:rgb(var(--n500));}
+.text-slate-900{color:rgb(var(--n900));}
 .text-sm{font-size:0.875rem;line-height:1.25rem;}
-.text-white{color:rgb(255 255 255);}
+.text-white{color:rgb(var(--surface));}
 .text-xl{font-size:1.25rem;line-height:1.75rem;}
 .top-0{top:0px;}
 .top-1\/2{top:50%;}
@@ -280,7 +288,7 @@ ol,ul{list-style:none;margin:0;padding:0}
 .tracking-wider{letter-spacing:0.05em;}
 .tracking-widest{letter-spacing:0.1em;}
 .transform{transform:translate(var(--tw-tx,0),var(--tw-ty,0)) rotate(var(--tw-rot,0)) skewX(var(--tw-skx,0)) scaleX(var(--tw-sx,1)) scaleY(var(--tw-sy,1));}
-.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:.15s;}
+.transition-all{transition-property:color,background-color,border-color,box-shadow,opacity,transform,width;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:.15s;}
 .transition-colors{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:.15s;}
 .transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:.15s;}
 .uppercase{text-transform:uppercase;}
@@ -406,25 +414,25 @@ html, body { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 .font-display { font-family: 'Fraunces', serif; }
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
-.sold-stencil { text-shadow: 0 0 20px rgba(220, 38, 38, 0.5); }
-.glass-nav { background: rgba(255, 255, 255, 0.9); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
+.sold-stencil { text-shadow: 0 0 20px rgb(var(--danger) / 0.5); }
+.glass-nav { background: rgb(var(--surface) / 0.9); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
 .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .video-container { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; }
 .video-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 1.5rem; }
-@keyframes pulse-soft { 0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245,166,35,.45); } 70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(245,166,35,0); } 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245,166,35,0); } }
+@keyframes pulse-soft { 0% { transform: scale(1); box-shadow: 0 0 0 0 rgb(var(--amber) / .45); } 70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgb(var(--amber) / 0); } 100% { transform: scale(1); box-shadow: 0 0 0 0 rgb(var(--amber) / 0); } }
 .pulse-engine { animation: pulse-soft 2s infinite; }
 .animate-fade-in { animation: fadeIn 0.3s ease-out; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-.mobile-tab-active { color: #f5a623; }
-.mobile-tab-active::after { content: ''; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; background: #f5a623; border-radius: 50%; }
+.mobile-tab-active { color: rgb(var(--amber)); }
+.mobile-tab-active::after { content: ''; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; background: rgb(var(--amber)); border-radius: 50%; }
 
 /* form-class backfill */
-.bg-white\/10{background-color:rgba(255,255,255,0.1)}
-.ring-amber{--tw-ring-color:rgb(245 166 35)}
+.bg-white\/10{background-color:rgb(var(--surface) / 0.1)}
+.ring-amber{--tw-ring-color:rgb(var(--amber))}
 .gap-5{gap:1.25rem}
 .max-w-xl{max-width:36rem}
 .max-w-3xl{max-width:48rem}
-.shadow-inner{box-shadow:inset 0 2px 4px 0 rgb(0 0 0 / 0.05)}
+.shadow-inner{box-shadow:inset 0 2px 4px 0 rgb(var(--ink) / 0.05)}
 .col-span-2{grid-column:span 2/span 2}
 .py-6{padding-top:1.5rem;padding-bottom:1.5rem}
 .mt-2{margin-top:0.5rem}
@@ -441,7 +449,7 @@ html, body { overflow-x: clip; }
     <noscript>
       <div style="max-width:640px;margin:40px auto;padding:24px;font-family:sans-serif;line-height:1.6">
         <h1>Cars by Youni: Quality Cars, Delivered Nationwide</h1>
-        <p>Cars by Youni sources, inspects and delivers quality vehicles across Nigeria — new, foreign-used and local-used cars, including electric, hybrid and CNG options. A division of Made by Youni Ltd (RC 9411546).</p>
+        <p>Cars by Youni sources, inspects and delivers quality vehicles across Nigeria: new, foreign-used and local-used cars, including electric, hybrid and CNG options. A division of Made by Youni Ltd (RC 9411546).</p>
         <p>Please enable JavaScript to browse live inventory, or email us at carsbyyouni@gmail.com.</p>
       </div>
     </noscript>
@@ -892,7 +900,7 @@ html, body { overflow-x: clip; }
                     </nav>
 
                     <header id="showroom" className="max-w-7xl mx-auto pt-16 md:pt-32 pb-16 md:pb-24 px-6 md:px-8 text-center">
-                        <h1 className="sr-only">Cars by Youni — buy quality new and used cars in Nigeria with nationwide delivery</h1>
+                        <h1 className="sr-only">Cars by Youni: quality cars, delivered nationwide</h1>
                         <p className="text-ink text-[10px] md:text-[11px] font-black uppercase tracking-[0.4em] md:tracking-[0.6em] mb-6 md:mb-8">Sourced · Inspected · Delivered <span className="text-amber">·</span> Nationwide</p>
                         <h2 className="font-display text-5xl md:text-8xl lg:text-9xl font-black italic tracking-tight leading-[0.9] md:leading-[0.85] mb-12 md:mb-16">The <br/>Showroom.</h2>
                         <div className="max-w-4xl mx-auto text-left">
