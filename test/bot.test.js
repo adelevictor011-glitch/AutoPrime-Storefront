@@ -48,3 +48,21 @@ test('secret check', () => {
   assert.ok(!L.okSecret('nope'));
   assert.ok(!L.okSecret(''));
 });
+
+test('post image text survives commas and slashes', () => {
+  assert.equal(L.layerText('₦21.5m, A/C'), '%E2%82%A621.5m%252C%20A%252FC');
+  const u = L.postImage(`https://res.cloudinary.com/demo/image/upload/${L.XFORM}/carsbyyouni/1/a`, { name: 'Camry, SE', price: '₦21.5m', badge: 'GREAT VALUE' });
+  assert.ok(u.startsWith('https://res.cloudinary.com/demo/image/upload/c_fill'));
+  assert.ok(u.endsWith('/carsbyyouni/1/a'));
+  assert.ok(u.includes('Camry%252C%20SE'));
+  assert.equal(L.badgeFor(50e6, false), 'AFFLUENT PICK');
+  assert.equal(L.badgeFor(21.5e6, false), 'GREAT VALUE');
+});
+
+test('sheet dates in either format', () => {
+  const { dateKey } = require('../build');
+  assert.equal(dateKey('2026-12-07'), '2026-12-07');
+  assert.equal(dateKey('12/7/2026'), '2026-12-07');
+  assert.equal(dateKey('12/7/2026 14:00:00'), '2026-12-07');
+  assert.equal(dateKey(''), '');
+});

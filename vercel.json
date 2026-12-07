@@ -17,12 +17,19 @@
     },
     "api/cleanup.js": {
       "maxDuration": 60
+    },
+    "api/roundup.js": {
+      "maxDuration": 60
     }
   },
   "crons": [
     {
       "path": "/api/digest",
       "schedule": "0 19 * * *"
+    },
+    {
+      "path": "/api/roundup",
+      "schedule": "0 20 * * *"
     }
   ]
 }

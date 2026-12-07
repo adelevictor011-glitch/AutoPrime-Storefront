@@ -100,6 +100,35 @@ async function cloudDelete(publicIds) {
   return Object.values(d.deleted || {}).filter((v) => v === 'deleted').length;
 }
 
+// ---- ready-to-post images (Cloudinary draws the text on the fly) ----
+// Text in a layer must have commas and slashes double-escaped.
+const layerText = (t) => encodeURIComponent(String(t)).replace(/%2C/g, '%252C').replace(/%2F/g, '%252F');
+
+// A square 1080 post: polished photo, brand tag, buyer badge, name and price.
+// src is a Cloudinary photo of ours or any public image URL (fetched by Cloudinary).
+function postImage(src, { name, price, badge, headline }) {
+  const cloud = env('CLOUDINARY_CLOUD_NAME');
+  const pid = publicIdFromUrl(src);
+  const base = pid ? `image/upload` : `image/fetch`;
+  const layers = [
+    `l_text:Roboto_34_bold:${layerText('CARS BY YOUNI')},co_rgb:f5a623,b_rgb:0d0d0f/fl_layer_apply,g_north_west,x_40,y_40`,
+    badge && `l_text:Roboto_30_bold:${layerText(' ' + badge + ' ')},co_rgb:0d0d0f,b_rgb:f5a623/fl_layer_apply,g_north_east,x_40,y_40`,
+    headline && `l_text:Roboto_96_bold:${layerText(headline)},co_white,b_rgb:0d0d0f,w_1000,c_fit/fl_layer_apply,g_center`,
+    name && `l_text:Roboto_54_bold:${layerText(' ' + name + ' ')},co_white,b_rgb:0d0d0f,w_1000,c_fit/fl_layer_apply,g_south_west,x_40,y_150`,
+    price && `l_text:Roboto_76_bold:${layerText(' ' + price + ' ')},co_rgb:f5a623,b_rgb:0d0d0f/fl_layer_apply,g_south_west,x_40,y_50`,
+  ].filter(Boolean).join('/');
+  const tail = pid || encodeURIComponent(src);
+  return `https://res.cloudinary.com/${cloud}/${base}/c_fill,g_auto,w_1080,h_1080/${XFORM}/${layers}/${tail}`;
+}
+
+const badgeFor = (naira, isNew) => ({ affluent: 'AFFLUENT PICK', average: 'GREAT VALUE' }[segment(naira, isNew)] || '');
+
+// Send a photo by URL; if Telegram can't fetch it (e.g. an overlay error), send the fallback photo instead.
+async function sendPhotoSafe(photo, fallback, extra) {
+  try { return await tg('sendPhoto', { chat_id: env('OWNER_CHAT_ID'), photo, ...extra }); }
+  catch (e) { return tg('sendPhoto', { chat_id: env('OWNER_CHAT_ID'), photo: fallback, ...extra }); }
+}
+
 const rebuild = () => env('VERCEL_DEPLOY_HOOK') ? fetch(env('VERCEL_DEPLOY_HOOK'), { method: 'POST' }) : null;
 
 const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
@@ -111,4 +140,4 @@ function okSecret(given) {
   return b.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-module.exports = { env, XFORM, FOLDER, segment, parseNaira, tg, say, tgFileDataUri, sheet, gemini, cloudSign, cloudUpload, publicIdFromUrl, cloudDelete, rebuild, esc, fmtN, okSecret };
+module.exports = { layerText, postImage, badgeFor, sendPhotoSafe, env, XFORM, FOLDER, segment, parseNaira, tg, say, tgFileDataUri, sheet, gemini, cloudSign, cloudUpload, publicIdFromUrl, cloudDelete, rebuild, esc, fmtN, okSecret };

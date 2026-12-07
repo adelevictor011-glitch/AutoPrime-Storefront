@@ -1,12 +1,13 @@
 // Telegram webhook for the car-scout bot.
 // Forward car posts here → they wait in the Inbox tab → daily pick → Approve → selling price → listed on the site.
-const { env, FOLDER, parseNaira, tg, say, tgFileDataUri, sheet, gemini, cloudUpload, publicIdFromUrl, cloudDelete, rebuild, esc, fmtN, okSecret } = require('./_lib');
+const { postImage, badgeFor, sendPhotoSafe, env, FOLDER, parseNaira, tg, say, tgFileDataUri, sheet, gemini, cloudUpload, publicIdFromUrl, cloudDelete, rebuild, esc, fmtN, okSecret } = require('./_lib');
 const { runDigest } = require('./digest');
+const { runRoundup } = require('./roundup');
 
 const HELP = `Forward car posts to me (photos + details). I keep them in the Inbox tab.
 Every evening I send you the best picks for average and affluent buyers.
 Tap ✅ Approve, reply with your selling price, and I polish the photos and list the car on the site.
-/digest runs the pick now.`;
+/digest runs the pick now. /roundup sends today's carousel now (it also comes at 9pm).`;
 
 const COPY = `You write vehicle sales copy for Cars by Youni, a vetted Lagos car marketplace.
 Return ONLY JSON: {"description":string,"whatsapp":string}.
@@ -29,16 +30,20 @@ async function listCar(id, sellText) {
   const listed = await sheet('list', {
     id,
     row: {
-      ID: 'CBY-' + id, NAME: d.name, PRICE: sell / c.rate, // unrounded so PRICE × rate shows your exact naira price on the site CATEGORY: d.category || 'Used',
+      // PRICE is unrounded so PRICE × rate shows your exact naira price on the site
+      ID: 'CBY-' + id, NAME: d.name, PRICE: sell / c.rate, CATEGORY: d.category || 'Used',
       POWER: d.power || 'Fuel', 'BODY TYPE': d.body || '', STATUS: 'Available', IMAGE: urls.join(','), DESCRIPTION: copy.description,
       'DATE IN': new Date().toISOString().slice(0, 10),
     },
     cost: d.naira ? d.naira / c.rate : 0, // asking price, same dollar units as PRICE; goes to the private Costs tab
   });
-  // If the sheet copied the photos to Drive (PHOTOS = drive), drop the Cloudinary copies to stay on the free plan.
-  if (String(listed.images || '').includes('drive.google.com')) await cloudDelete(urls.map(publicIdFromUrl).filter(Boolean)).catch(() => {});
   await rebuild();
-  await say(`✅ <b>#${id} ${esc(d.name)}</b> is on the site at ${fmtN(sell)}${d.naira ? ` (margin ${fmtN(sell - d.naira)})` : ''}. Pages refresh in a few minutes.\n\nWhatsApp caption:\n\n${esc(copy.whatsapp)}`);
+  await say(`✅ <b>#${id} ${esc(d.name)}</b> is on the site at ${fmtN(sell)}${d.naira ? ` (margin ${fmtN(sell - d.naira)})` : ''}. Pages refresh in a few minutes. Your post is below 👇`);
+  // Ready to post: branded square image with the caption underneath. Long-press to save, then post.
+  const post = postImage(urls[0], { name: d.name, price: fmtN(sell), badge: badgeFor(sell, /new/i.test(d.category || '')) });
+  await sendPhotoSafe(post, urls[0], { caption: `${copy.whatsapp}\n\nMore cars this week 👉 ${env('SITE_URL') || 'autoprimecars.vercel.app'}/best-cars-this-week`.slice(0, 1024) });
+  // If the sheet copied the photos to Drive (PHOTOS = drive), drop the Cloudinary copies (after the post went out) to stay on the free plan.
+  if (String(listed.images || '').includes('drive.google.com')) await cloudDelete(urls.map(publicIdFromUrl).filter(Boolean)).catch(() => {});
 }
 
 // Posts in your car groups/channels (SOURCE_CHAT_IDS) go straight to the Inbox, whoever posted them.
@@ -58,6 +63,7 @@ async function onMessage(m) {
   const askedFor = reply.match(/^Selling price for #(\d+)/);
   if (askedFor) return listCar(askedFor[1], m.text || '');
   if (/^\/start|^\/help/.test(text)) return say(esc(HELP));
+  if (/^\/roundup/.test(text)) return runRoundup();
   if (/^\/digest/.test(text)) { const r = await runDigest(); if (!r.scanned) await say('Nothing new in the Inbox yet.'); return; }
   return collect(m, true);
 }
@@ -93,7 +99,7 @@ module.exports = async (req, res) => {
   const post = u.message || u.channel_post;
   const from = (u.message || u.callback_query)?.from;
   try {
-    if (post && post.chat.type !== 'private') {
+    if (post && ['group', 'supergroup', 'channel'].includes(post.chat.type)) {
       // Groups and channels: collect quietly from your source groups; never reply there.
       if (isSource(post.chat)) await collect(post, false);
       else if (/^\/groupid/.test(post.text || '')) { // the answer only ever goes to your private chat

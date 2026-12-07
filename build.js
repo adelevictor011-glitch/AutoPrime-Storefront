@@ -42,6 +42,7 @@ function parseSheet(text) {
       images: (cols[6] || '').split(',').map(cleanImg).filter(i => i !== ''),
       description: cols[7] || '',
       video: cols[8] || '',
+      dateIn: cols[9] || '',
       body: cols[11] || ''   // L = BODY TYPE (J, K are DATE IN, DATE SOLD)
     };
   });
@@ -240,9 +241,79 @@ h1{font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:30px
 </html>`;
 }
 
+// "2026-12-07", "12/7/2026" or "12/7/2026 14:00:00" -> "2026-12-07" ('' if unreadable)
+function dateKey(s) {
+  const t = String(s || '').trim();
+  let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : '';
+}
+
+// Same naira breakpoints as the showroom's Price filter.
+const BANDS = [['Under ₦20m', 0, 20e6], ['₦20m – ₦35m', 20e6, 35e6], ['₦35m – ₦47m', 35e6, 47e6], ['₦47m and above', 47e6, Infinity]];
+
+// /best-cars-this-week: available cars added in the last 7 days (topped up with the newest), grouped by price.
+function renderWeekPage(cars, rate, slugs, today = new Date()) {
+  const weekAgo = new Date(today.getTime() - 7 * 864e5).toISOString().slice(0, 10);
+  const list = cars.map((c, i) => ({ c, slug: slugs[i], d: dateKey(c.dateIn) }))
+    .filter((x) => String(x.c.status).toLowerCase() !== 'sold' && x.c.basePrice > 0)
+    .sort((a, b) => b.d.localeCompare(a.d));
+  const fresh = list.filter((x) => x.d >= weekAgo);
+  const picks = fresh.length >= 6 ? fresh : list.slice(0, Math.max(6, fresh.length));
+  const day = today.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' });
+  const card = (x) => `<a class="car" href="/showroom/${x.slug}"><img src="${esc(x.c.images[0] || FALLBACK_IMG)}" alt="${esc(x.c.name)}" loading="lazy"><div><div class="kicker">${esc(x.c.category)} &middot; ${esc(x.c.power)}${x.c.body ? ' &middot; ' + esc(x.c.body) : ''}</div><b>${esc(x.c.name)}</b><div class="p">${esc(priceLabel(x.c.basePrice, rate))}</div></div></a>`;
+  const sections = BANDS.map(([label, lo, hi]) => {
+    const inBand = picks.filter((x) => { const n = x.c.basePrice * rate; return n >= lo && n < hi; });
+    return inBand.length ? `<h2>${label}</h2>${inBand.map(card).join('')}` : '';
+  }).join('');
+  const title = 'Best cars for sale in Lagos this week';
+  const desc = `${picks.length} vetted cars for sale in Lagos this week, grouped by price: new, foreign used (tokunbo) and Nigerian used. Updated ${day}.`;
+  const ld = { "@context": "https://schema.org", "@type": "ItemList", "name": title,
+    "itemListElement": picks.map((x, i) => ({ "@type": "ListItem", "position": i + 1, "url": `${SITE}/showroom/${x.slug}`, "name": x.c.name })) };
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${title} | Cars by Youni</title>
+<meta name="description" content="${esc(desc)}">
+<link rel="canonical" href="${SITE}/best-cars-this-week">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${esc(picks[0] ? picks[0].c.images[0] || FALLBACK_IMG : FALLBACK_IMG)}">
+<meta name="theme-color" content="#0d0d0f">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script type="application/ld+json">${JSON.stringify(ld)}</script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,900&family=DM+Sans:wght@400;700&display=swap');
+*{box-sizing:border-box}body{margin:0;background:#f6f5f2;color:#0d0d0f;font-family:'DM Sans',sans-serif;line-height:1.5}
+.wrap{max-width:760px;margin:0 auto;padding:24px}h1,h2{font-family:'Fraunces',serif;font-style:italic;font-weight:900}
+h1{font-size:30px;line-height:1.1;margin:10px 0}h2{font-size:22px;margin:30px 0 10px}.amber{color:#f5a623}
+.kicker{font-weight:700;font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:#94a3b8}
+.car{display:flex;gap:14px;align-items:center;background:#fff;border:1px solid #eceae5;border-radius:18px;padding:10px;margin:10px 0;text-decoration:none;color:inherit}
+.car img{width:120px;height:90px;object-fit:cover;border-radius:12px;flex:none}.p{font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:18px}
+.foot{color:#94a3b8;font-size:12px;text-align:center;padding:40px 24px}
+</style>
+</head>
+<body>
+<main class="wrap">
+<a href="/" style="text-decoration:none;display:flex;align-items:center;gap:10px">${YMARK}<span style="font-family:Fraunces,serif;font-style:italic;font-weight:900;font-size:20px">Cars by <span class="amber">Youni</span></span></a>
+<h1>${title}</h1>
+<p class="kicker">Updated ${day}</p>
+<p>Every car here is sourced and checked by Cars by Youni before it is listed. Tap a car for photos, price and availability.</p>
+${sections || '<p>New cars are on the way. Check back soon.</p>'}
+<p style="margin-top:30px"><a href="/" style="color:#0d0d0f;font-weight:700">See the full showroom &rarr;</a></p>
+</main>
+<div class="foot">Cars by Youni &middot; a division of Made by Youni Ltd &middot; RC 9411546</div>
+</body>
+</html>`;
+}
+
 function renderSitemap(slugs) {
   const today = new Date().toISOString().slice(0, 10);
   const urls = [`  <url><loc>${SITE}/</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>`]
+    .concat([`  <url><loc>${SITE}/best-cars-this-week</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>`])
     .concat(slugs.map(s => `  <url><loc>${SITE}/showroom/${s}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>`));
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
 }
@@ -298,6 +369,11 @@ async function main() {
     console.log(`[build] wrote ${cars.length} car pages to dist/showroom/`);
   }
 
+  if (ok) {
+    fs.writeFileSync(path.join(OUT_DIR, 'best-cars-this-week.html'), renderWeekPage(cars, rate, slugs));
+    console.log('[build] wrote best-cars-this-week');
+  }
+
   // sitemap: homepage + every car page (fallback to the static file if the build has no data)
   if (ok && cars.length) {
     fs.writeFileSync(path.join(OUT_DIR, 'sitemap.xml'), renderSitemap(slugs));
@@ -312,5 +388,5 @@ async function main() {
   console.log('[build] wrote dist/index.html' + (ok ? '' : ' (runtime fallback)'));
 }
 
-module.exports = { parseSheet, cleanImg, slugify, assignSlugs, renderCards, renderItemList, renderSeed, renderCarPage, renderSitemap };
+module.exports = { SITE, SHEET_CSV_URL, getCsv, dateKey, renderWeekPage, parseSheet, cleanImg, slugify, assignSlugs, renderCards, renderItemList, renderSeed, renderCarPage, renderSitemap };
 if (require.main === module) main();

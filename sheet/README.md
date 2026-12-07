@@ -5,7 +5,10 @@
 1. You forward car posts (photos + details) to your Telegram bot. It reacts 👀 and keeps them in the **Inbox** tab.
 2. Every day at 8pm Lagos time (or when you send `/digest`), it scores them for average and affluent buyers and sends you the top 5 with **Approve / Skip** buttons.
 3. Tap Approve, reply with your selling price (e.g. `21.5m`, or `same`). The bot polishes the photos on Cloudinary, writes the description, adds the car to **Sheet1** and its cost and profit to **Costs**, rebuilds the site, and sends you a WhatsApp caption.
-4. Set a car's STATUS to `Sold`: **DATE SOLD** fills in by itself. The Sold badge stays for 45 days, then the car moves to **Archive** and its photos are deleted.
+4. Right after listing, the bot sends you a **ready-to-post image**: the polished photo with CARS BY YOUNI, a GREAT VALUE or AFFLUENT PICK badge, the name and the price, with the caption underneath. Long-press to save, then post.
+5. At **9pm** every day (or `/roundup`), it sends the day's **"Fresh on the lot" carousel**: a cover slide plus one slide per car listed today (up to 9), with a numbered caption. If nothing was listed, it tells you so.
+6. The website keeps a **[Best cars this week](https://autoprimecars.vercel.app/best-cars-this-week)** page: available cars added in the last 7 days (topped up with the newest), grouped by price. It rebuilds every night after the carousel. Share it once a week as your blog list.
+7. Set a car's STATUS to `Sold`: **DATE SOLD** fills in by itself. The Sold badge stays for 45 days, then the car moves to **Archive** and its photos are deleted.
 
 Price bands: average = used ₦8m–₦35m, new ₦20m–₦46.99m · affluent = used above ₦35m, new ₦47m and above.
 
@@ -100,6 +103,6 @@ With `PHOTOS = drive`, the sheet copies each polished photo into *Drive → Cars
 ## Daily use
 
 - Forward posts any time. Forward one car at a time and let its photos finish before the next.
-- `/digest` = run the pick now. `/start` = help.
+- `/digest` = run the pick now. `/roundup` = send today's carousel now. `/start` = help.
 - After Approve, **reply to the bot's question** with the price. A normal message won't be read as a price.
 - To sell: set STATUS to `Sold`. Setting it back to `Available` clears DATE SOLD.
