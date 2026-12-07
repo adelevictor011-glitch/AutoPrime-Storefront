@@ -33,6 +33,7 @@ Price bands: average = used ₦8m–₦35m, new ₦20m–₦46.99m · affluent =
 | `GEMINI_API_KEY` | your Gemini key (the Wokbook one is fine) |
 | `SHEET_SCRIPT_URL` | from step 2 |
 | `OWNER_CHAT_ID` | from step 4 |
+| `SOURCE_CHAT_IDS` | optional: your car groups/channels, see "Using the bot in Telegram groups" |
 
 ### 2. Sheet script
 
@@ -55,6 +56,24 @@ Prices in the sheet are in dollars; the site and the bot multiply by this rate. 
 1. Vercel → Deployments → **Redeploy** production (new env vars only apply after a redeploy).
 2. Open `https://autoprimecars.vercel.app/api/telegram?setup=YOUR_SECRET` in a browser. You should see "Bot connected".
 3. Send `/start` to the bot. It replies with your chat ID. Add it as `OWNER_CHAT_ID` in Vercel and redeploy once more. From then on the bot only answers you.
+
+## Using the bot in Telegram groups
+
+The bot can read your car groups and channels directly, so you don't have to forward.
+
+1. Add the bot to the group (or channel) and **make it admin**. Admins receive every message.
+2. In the group, send `/groupid`. The bot sends the group's ID to your private chat (it never posts in the group).
+3. Vercel → add `SOURCE_CHAT_IDS` = that ID. For several groups, separate with commas: `-1001234,-1005678`.
+4. Redeploy, then open the setup link once more (`/api/telegram?setup=YOUR_SECRET`) so Telegram also sends channel posts.
+
+Every photo and text posted there goes to the Inbox, whoever posted it. The daily pick, Approve buttons and messages always come to your private chat, never the group.
+Posts from groups that aren't in `SOURCE_CHAT_IDS` are ignored.
+
+## Sheet1 columns the website reads
+
+A ID · B NAME · C PRICE ($) · D CATEGORY (New / Foreign Used / Used) · E POWER (Fuel / Electric / Hybrid) · F STATUS · G IMAGE · H DESCRIPTION · I ENGINE START URL · J DATE IN · K DATE SOLD · **L BODY TYPE** (Sedan / SUV / Pickup / Hatchback / Bus / Coupe)
+
+Keep this order: the site reads columns by position. Add new columns after L.
 
 ## Changing the secret
 

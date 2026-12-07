@@ -30,7 +30,7 @@ async function listCar(id, sellText) {
     id,
     row: {
       ID: 'CBY-' + id, NAME: d.name, PRICE: sell / c.rate, // unrounded so PRICE × rate shows your exact naira price on the site CATEGORY: d.category || 'Used',
-      POWER: d.power || 'Fuel', STATUS: 'Available', IMAGE: urls.join(','), DESCRIPTION: copy.description,
+      POWER: d.power || 'Fuel', 'BODY TYPE': d.body || '', STATUS: 'Available', IMAGE: urls.join(','), DESCRIPTION: copy.description,
       'DATE IN': new Date().toISOString().slice(0, 10),
     },
     cost: d.naira ? d.naira / c.rate : 0, // asking price, same dollar units as PRICE; goes to the private Costs tab
@@ -41,6 +41,17 @@ async function listCar(id, sellText) {
   await say(`✅ <b>#${id} ${esc(d.name)}</b> is on the site at ${fmtN(sell)}${d.naira ? ` (margin ${fmtN(sell - d.naira)})` : ''}. Pages refresh in a few minutes.\n\nWhatsApp caption:\n\n${esc(copy.whatsapp)}`);
 }
 
+// Posts in your car groups/channels (SOURCE_CHAT_IDS) go straight to the Inbox, whoever posted them.
+const isSource = (chat) => env('SOURCE_CHAT_IDS').split(',').map((x) => x.trim()).includes(String(chat.id));
+
+async function collect(m, react) {
+  const text = m.text || m.caption || '';
+  const photo = m.photo ? m.photo[m.photo.length - 1].file_id : '';
+  if (!photo && !text) return;
+  const r = await sheet('collect', { group: m.media_group_id || '', file_id: photo, text });
+  if (r.created && react) await tg('setMessageReaction', { chat_id: m.chat.id, message_id: m.message_id, reaction: [{ type: 'emoji', emoji: '👀' }] }).catch(() => {});
+}
+
 async function onMessage(m) {
   const text = m.text || m.caption || '';
   const reply = m.reply_to_message?.text || '';
@@ -48,11 +59,7 @@ async function onMessage(m) {
   if (askedFor) return listCar(askedFor[1], m.text || '');
   if (/^\/start|^\/help/.test(text)) return say(esc(HELP));
   if (/^\/digest/.test(text)) { const r = await runDigest(); if (!r.scanned) await say('Nothing new in the Inbox yet.'); return; }
-
-  const photo = m.photo ? m.photo[m.photo.length - 1].file_id : '';
-  if (!photo && !text) return;
-  const r = await sheet('collect', { group: m.media_group_id || '', file_id: photo, text });
-  if (r.created) await tg('setMessageReaction', { chat_id: m.chat.id, message_id: m.message_id, reaction: [{ type: 'emoji', emoji: '👀' }] }).catch(() => {});
+  return collect(m, true);
 }
 
 async function onButton(q) {
@@ -77,14 +84,23 @@ module.exports = async (req, res) => {
   if (req.method === 'GET') {
     if (!okSecret(req.query.setup)) return res.status(401).end();
     const url = `https://${req.headers.host}/api/telegram`;
-    await tg('setWebhook', { url, secret_token: env('CRON_SECRET'), allowed_updates: ['message', 'callback_query'], drop_pending_updates: true });
+    await tg('setWebhook', { url, secret_token: env('CRON_SECRET'), allowed_updates: ['message', 'channel_post', 'callback_query'], drop_pending_updates: true });
     return res.send('Bot connected to ' + url + '. Now message the bot /start.');
   }
   if (!okSecret(req.headers['x-telegram-bot-api-secret-token'])) return res.status(401).end();
 
   const u = req.body || {};
+  const post = u.message || u.channel_post;
   const from = (u.message || u.callback_query)?.from;
   try {
+    if (post && post.chat.type !== 'private') {
+      // Groups and channels: collect quietly from your source groups; never reply there.
+      if (isSource(post.chat)) await collect(post, false);
+      else if (/^\/groupid/.test(post.text || '')) { // the answer only ever goes to your private chat
+        await say(`"${esc(post.chat.title)}" ID: <code>${post.chat.id}</code>\nAdd it to SOURCE_CHAT_IDS in Vercel (comma-separate several), then redeploy.`);
+      }
+      return res.end();
+    }
     if (!from) return res.end();
     if (!env('OWNER_CHAT_ID')) {
       await tg('sendMessage', { chat_id: from.id, text: `Your chat ID is ${from.id}. Add it in Vercel as OWNER_CHAT_ID, redeploy, then send /start.` });

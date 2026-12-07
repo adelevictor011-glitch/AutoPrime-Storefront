@@ -8,7 +8,8 @@ const SYSTEM = `You screen used and new car adverts forwarded from Lagos car-dea
 For EACH input advert return one JSON object. Return ONLY a JSON array, same order as input:
 {"id":<same id>,"name":"<Year Make Model Trim, e.g. 2019 Toyota Camry SE>","price":"<asking price as written, e.g. 18.5m, or empty>",
  "is_new":<true only if brand new / zero mileage>,"category":"New"|"Foreign Used"|"Used",
- "power":"Fuel"|"Electric","year":<number or null>,"mileage_km":<number or null>,
+ "power":"Fuel"|"Electric"|"Hybrid","body":"Sedan"|"SUV"|"Pickup"|"Hatchback"|"Bus"|"Coupe",
+ "year":<number or null>,"mileage_km":<number or null>,
  "score":<0-100>,"reason":"<one short line: why it would or would not sell>"}
 category: "Foreign Used" = tokunbo / foreign used / direct import; "Used" = Nigerian used / registered.
 Scoring for a Nigerian buyer (be strict, most adverts are average):

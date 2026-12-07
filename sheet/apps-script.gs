@@ -28,6 +28,8 @@ function setup() {
   var inv = ss_().getSheetByName(INVENTORY);
   var head = inv.getRange(1, 1, 1, inv.getLastColumn()).getValues()[0].map(norm_);
   if (head.indexOf('DATE SOLD') < 0) inv.getRange(1, head.length + 1).setValue('DATE SOLD');
+  head = inv.getRange(1, 1, 1, inv.getLastColumn()).getValues()[0].map(norm_);
+  if (head.indexOf('BODY TYPE') < 0) inv.getRange(1, head.length + 1).setValue('BODY TYPE'); // the site reads it from column L
   if (!ss_().getSheetByName(INBOX)) ss_().insertSheet(INBOX).appendRow(INBOX_HEAD);
   if (!ss_().getSheetByName(COSTS)) ss_().insertSheet(COSTS).appendRow(['ID', 'NAME', 'COST PRICE', 'SELLING PRICE', 'PROFIT', 'PROFIT (NAIRA)']);
   if (!ss_().getSheetByName(ARCHIVE)) {
