@@ -52,20 +52,32 @@ async function sheet(action, data = {}) {
 }
 
 // ---- Gemini ----
+// Busy or failing models are retried briefly, then the lighter fallback model is tried.
+const RETRY = new Set([429, 500, 502, 503, 504]);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 async function gemini(system, user) {
-  const model = env('GEMINI_MODEL') || 'gemini-flash-latest';
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env('GEMINI_API_KEY') },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: system }] },
-      contents: [{ role: 'user', parts: [{ text: user }] }],
-      generationConfig: { responseMimeType: 'application/json' },
-    }),
-  });
-  const d = await r.json();
-  const text = d.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-  if (!text) throw new Error('gemini: ' + JSON.stringify(d.error || d).slice(0, 200));
-  return JSON.parse(text.replace(/```json|```/g, ''));
+  const models = [env('GEMINI_MODEL') || 'gemini-flash-latest', env('GEMINI_FALLBACK_MODEL') || 'gemini-3.5-flash-lite'];
+  let last = '';
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (attempt) await sleep(3000);
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env('GEMINI_API_KEY') },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: [{ role: 'user', parts: [{ text: user }] }],
+          generationConfig: { responseMimeType: 'application/json' },
+        }),
+      });
+      const d = await r.json().catch(() => ({}));
+      const text = d.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+      if (text) return JSON.parse(text.replace(/```json|```/g, ''));
+      last = JSON.stringify(d.error || d).slice(0, 200);
+      if (!RETRY.has(r.status)) break; // a bad key or request won't fix itself; try the next model
+    }
+  }
+  throw new Error('gemini: ' + last);
 }
 
 // ---- Cloudinary ----

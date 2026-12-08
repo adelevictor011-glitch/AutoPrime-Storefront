@@ -25,7 +25,11 @@ async function listCar(id, sellText) {
 
   await say(`Polishing ${c.photos.length} photos for #${id}…`);
   const urls = await Promise.all(c.photos.map(async (f) => cloudUpload(await tgFileDataUri(f), `${FOLDER}/${id}`)));
-  const copy = await gemini(COPY, `Advert:\n${c.text}\n\nCar: ${d.name}\nSelling price: ${fmtN(sell)}`);
+  // Copywriting must never block a listing: plain copy if Gemini is down.
+  const copy = await gemini(COPY, `Advert:\n${c.text}\n\nCar: ${d.name}\nSelling price: ${fmtN(sell)}`).catch(() => ({
+    description: `${d.name}, ${(d.category || 'used').toLowerCase()}. Sourced and checked by Cars by Youni before listing. Nationwide delivery available.`,
+    whatsapp: `🚘 ${d.name}\n💰 ${fmtN(sell)}\n✅ Checked by Cars by Youni\n📩 Send a DM to book an inspection.`,
+  }));
 
   const listed = await sheet('list', {
     id,
