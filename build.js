@@ -382,6 +382,10 @@ async function main() {
     fs.copyFileSync(path.join(__dirname, 'sitemap.xml'), path.join(OUT_DIR, 'sitemap.xml'));
   }
 
+  // brand pieces for the bot's post design (Cloudinary pulls them from here on /brandsetup)
+  fs.mkdirSync(path.join(OUT_DIR, 'brand'), { recursive: true });
+  for (const f of fs.readdirSync(path.join(__dirname, 'brand'))) fs.copyFileSync(path.join(__dirname, 'brand', f), path.join(OUT_DIR, 'brand', f));
+
   for (const f of STATIC_FILES) {
     if (fs.existsSync(path.join(__dirname, f))) fs.copyFileSync(path.join(__dirname, f), path.join(OUT_DIR, f));
   }

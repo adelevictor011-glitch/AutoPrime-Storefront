@@ -1,7 +1,7 @@
 // 9pm Lagos: today's listed cars as a ready-to-post carousel, sent to Zee; then a rebuild so
 // /best-cars-this-week stays fresh. Runs from Vercel cron (see vercel.json).
 const { getCsv, parseSheet, dateKey, cleanImg } = require('../build');
-const { env, postImage, badgeFor, tg, say, rebuild, esc, fmtN, okSecret } = require('./_lib');
+const { env, postImage, coverImage, tagFor, bandLabel, tg, say, rebuild, esc, fmtN, okSecret } = require('./_lib');
 
 const lagosToday = () => new Date(Date.now() + 3600e3).toISOString().slice(0, 10); // Lagos is UTC+1, no DST
 
@@ -15,13 +15,15 @@ async function runRoundup(today = lagosToday()) {
   const nice = new Date(today + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   const slide = (c) => {
     const naira = c.basePrice * rate;
-    return postImage(cleanImg(c.images[0]), { name: c.name, price: fmtN(naira), badge: badgeFor(naira, /^new$/i.test(c.category)) });
+    // shortcut: the sheet has no paint colour, so roundup slides use the graphite backdrop; store paint in the sheet if that matters
+    return postImage(cleanImg(c.images[0]), { name: c.name, price: fmtN(naira), tag: tagFor(naira, /^new$/i.test(c.category)), palette: 'graphite',
+      condition: c.category, fuel: c.power, body: c.body, band: bandLabel(naira) });
   };
   const caption = `Fresh on the lot today 🚗\n\n` +
     picks.map((c, i) => `${i + 1}. ${c.name} · ${fmtN(c.basePrice * rate)}`).join('\n') +
     `\n\nSourced and checked before listing. See them all 👉 ${site}/best-cars-this-week`;
   const media = [
-    { type: 'photo', media: postImage(cleanImg(picks[0].images[0]), { headline: `FRESH ON THE LOT · ${nice.toUpperCase()}` }), caption: caption.slice(0, 1024) },
+    { type: 'photo', media: coverImage(cleanImg(picks[0].images[0]), { headline: `FRESH ON THE LOT · ${nice.toUpperCase()}` }), caption: caption.slice(0, 1024) },
     ...picks.map((c) => ({ type: 'photo', media: slide(c) })),
   ];
   try {

@@ -49,14 +49,21 @@ test('secret check', () => {
   assert.ok(!L.okSecret(''));
 });
 
-test('post image text survives commas and slashes', () => {
+test('bookmark post: layers, tags, palettes', () => {
   assert.equal(L.layerText('₦21.5m, A/C'), '%E2%82%A621.5m%252C%20A%252FC');
-  const u = L.postImage(`https://res.cloudinary.com/demo/image/upload/${L.XFORM}/carsbyyouni/1/a`, { name: 'Camry, SE', price: '₦21.5m', badge: 'GREAT VALUE' });
-  assert.ok(u.startsWith('https://res.cloudinary.com/demo/image/upload/c_fill'));
+  const u = L.postImage(`https://res.cloudinary.com/demo/image/upload/${L.XFORM}/carsbyyouni/1/a`, {
+    name: '2019 Toyota Camry, SE', price: '₦21.5m', tag: 'great', palette: 'midnight', condition: 'Foreign Used', fuel: 'Fuel', body: 'Sedan', band: '₦20m – ₦35m' });
+  assert.ok(u.startsWith('https://res.cloudinary.com/demo/image/upload/c_fill,ar_1.4,g_auto/'));
   assert.ok(u.endsWith('/carsbyyouni/1/a'));
-  assert.ok(u.includes('Camry%252C%20SE'));
-  assert.equal(L.badgeFor(50e6, false), 'AFFLUENT PICK');
-  assert.equal(L.badgeFor(21.5e6, false), 'GREAT VALUE');
+  for (const piece of ['tint-midnight', 'glow-great', 'ribbon-great', 'Anton@google', 'CAMRY%252C%20SE', 'Foreign%20Used', 'e_colorize:100,co_rgb:f0d9b5']) assert.ok(u.includes(piece), piece);
+  assert.ok(!/\/\//.test(u.replace('https://', '')), 'no empty transformation step');
+  assert.equal(L.tagFor(50e6, false), 'affluent');
+  assert.equal(L.tagFor(21.5e6, false), 'great');
+  assert.equal(L.tagFor(21.5e6, false, true), 'sold');
+  assert.equal(L.bandLabel(21.5e6), '₦20m – ₦35m');
+  assert.equal(L.shortName('2019 Toyota Camry SE'), 'Camry SE');
+  assert.equal(L.shortName('BMW M4'), 'BMW M4');
+  for (const n of L.BRAND_FILES) assert.ok(require('fs').existsSync(`brand/${n}.png`), n);
 });
 
 test('sheet dates in either format', () => {
