@@ -6,48 +6,99 @@ const { runRoundup } = require('./roundup');
 
 const HELP = `Forward car posts to me (photos + details). I keep them in the Inbox tab.
 Every evening I send you the best picks for average and affluent buyers.
-Tap ✅ Approve, reply with your selling price, and I polish the photos and list the car on the site.
+Tap ✅ Approve and I walk you through it: condition, fuel, body type, then your selling price.
+I polish the photos, write the caption from the photo and your answers, and show you a preview to list, redo or cancel.
 /digest runs the pick now. /roundup sends today's carousel now (it also comes at 9pm).`;
 
-const COPY = `You write vehicle sales copy for Cars by Youni, a vetted Lagos car marketplace.
-Return ONLY JSON: {"description":string,"whatsapp":string}.
-description: 2-3 plain sentences for the website: condition, key features, who it suits. No price, no phone numbers, no emoji.
-whatsapp: 3-5 short lines with the naira price, one clear call to action, minimal emoji, professional Nigerian-market tone.
-Never invent features the advert does not mention. Do not mention WhatsApp numbers or the seller.`;
+// The approval steps: the same options as the website's showroom filters.
+const STEPS = [
+  { key: 'category', label: 'Condition', opts: ['New', 'Foreign Used', 'Used'] },
+  { key: 'power', label: 'Fuel', opts: ['Fuel', 'Electric', 'Hybrid'] },
+  { key: 'body', label: 'Body type', opts: ['Sedan', 'SUV', 'Pickup', 'Hatchback', 'Bus', 'Coupe'] },
+];
 
-async function listCar(id, sellText) {
-  const c = (await sheet('get', { id })).item;
+const COPY = `You write vehicle sales copy for Cars by Youni, a vetted Lagos car marketplace.
+You get the advert text, the confirmed details and a photo of the car.
+Return ONLY JSON: {"description":string,"whatsapp":string}.
+description: 2-3 plain sentences for the website: condition, body type, fuel, colour and features you can see in the photo or read in the advert, and who it suits. No price, no phone numbers, no emoji.
+whatsapp: 3-5 short lines for social posts with the naira price, one clear call to action, minimal emoji, professional Nigerian-market tone.
+Use the confirmed details over the advert where they differ. Never invent specs that are neither in the advert nor visible in the photo. Do not mention WhatsApp numbers or the seller.`;
+
+const getItem = async (id) => (await sheet('get', { id })).item;
+const saveData = (id, data, status) => sheet('set', { items: [{ id, data, ...(status ? { status } : {}) }] });
+
+function stepMessage(id, d, i) {
+  const st = STEPS[i], guess = d[st.key];
+  const rows = [];
+  st.opts.forEach((o, j) => {
+    if (j % 3 === 0) rows.push([]);
+    rows[rows.length - 1].push({ text: (o === guess ? '✓ ' : '') + o, callback_data: `f:${id}:${i}:${j}` });
+  });
+  return tg('sendMessage', {
+    chat_id: env('OWNER_CHAT_ID'), parse_mode: 'HTML',
+    text: `<b>#${id} ${esc(d.name || '')}</b> · step ${i + 1} of ${STEPS.length + 1}\n${st.label}?` + (guess ? ` (✓ = my guess from the advert)` : ''),
+    reply_markup: { inline_keyboard: rows },
+  });
+}
+
+const askPrice = (id, d) => tg('sendMessage', {
+  chat_id: env('OWNER_CHAT_ID'),
+  text: `Selling price for #${id} ${d.name || ''}? (step ${STEPS.length + 1} of ${STEPS.length + 1}) Asking is ${d.naira ? fmtN(d.naira) : 'unknown'}. Reply with your price (e.g. 21.5m) or "same".`,
+  reply_markup: { force_reply: true, input_field_placeholder: '21.5m' },
+});
+
+async function writeCopy(c, d, sell, imageB64) {
+  const facts = `Advert:\n${c.text}\n\nConfirmed details:\nCar: ${d.name}\nCondition: ${d.category}\nFuel: ${d.power}\nBody type: ${d.body}\nSelling price: ${fmtN(sell)}`;
+  // Copywriting must never block a listing: plain copy if Gemini is down.
+  return gemini(COPY, facts, imageB64).catch(() => ({
+    description: `${d.name}, ${String(d.category || 'used').toLowerCase()} ${String(d.body || '').toLowerCase()}. Sourced and checked by Cars by Youni before listing. Nationwide delivery available.`,
+    whatsapp: `🚘 ${d.name}\n💰 ${fmtN(sell)}\n✅ Checked by Cars by Youni\n📩 Send a DM to book an inspection.`,
+  }));
+}
+
+const postCaption = (copy) => `${copy.whatsapp}\n\nMore cars this week 👉 ${env('SITE_URL') || 'autoprimecars.vercel.app'}/best-cars-this-week`.slice(0, 1024);
+const reviewKeys = (id) => ({ inline_keyboard: [[{ text: '✅ List it', callback_data: `l:${id}` }, { text: '🔄 New caption', callback_data: `r:${id}` }, { text: '✖ Cancel', callback_data: `c:${id}` }]] });
+
+// Price received: polish photos, write the copy from photo + answers, then show a preview to approve.
+async function prepare(id, sellText) {
+  const c = await getItem(id);
   if (!c) return say(`I can't find #${id}.`);
   if (c.status === 'listed') return say(`#${id} is already listed.`);
   const d = c.data || {};
   const sell = /^same$/i.test(sellText.trim()) ? d.naira : parseNaira(sellText);
-  if (!sell) return say(`I couldn't read a price in "${esc(sellText)}". Tap Approve again and reply like 21.5m.`);
+  if (!sell) return say(`I couldn't read a price in "${esc(sellText)}". Reply to the price question again, like 21.5m.`);
 
-  await say(`Polishing ${c.photos.length} photos for #${id}…`);
-  const urls = await Promise.all(c.photos.map(async (f) => cloudUpload(await tgFileDataUri(f), `${FOLDER}/${id}`)));
-  // Copywriting must never block a listing: plain copy if Gemini is down.
-  const copy = await gemini(COPY, `Advert:\n${c.text}\n\nCar: ${d.name}\nSelling price: ${fmtN(sell)}`).catch(() => ({
-    description: `${d.name}, ${(d.category || 'used').toLowerCase()}. Sourced and checked by Cars by Youni before listing. Nationwide delivery available.`,
-    whatsapp: `🚘 ${d.name}\n💰 ${fmtN(sell)}\n✅ Checked by Cars by Youni\n📩 Send a DM to book an inspection.`,
-  }));
+  await say(`Polishing ${c.photos.length} photos and writing the caption for #${id}…`);
+  const files = await Promise.all(c.photos.map((f) => tgFileDataUri(f)));
+  const urls = await Promise.all(files.map((f) => cloudUpload(f, `${FOLDER}/${id}`)));
+  const copy = await writeCopy(c, d, sell, files[0].split(',')[1]);
+  await saveData(id, { ...d, sell, urls, copy }, 'review');
 
+  await say(`<b>Preview #${id}</b> · ${esc(d.category)} · ${esc(d.power)} · ${esc(d.body)} · ${fmtN(sell)}${d.naira ? ` (margin ${fmtN(sell - d.naira)})` : ''}\n\nWebsite description:\n${esc(copy.description)}`);
+  const post = postImage(urls[0], { name: d.name, price: fmtN(sell), badge: badgeFor(sell, /^new$/i.test(d.category || '')) });
+  return sendPhotoSafe(post, urls[0], { caption: postCaption(copy), reply_markup: reviewKeys(id) });
+}
+
+async function listCar(id) {
+  const c = await getItem(id);
+  if (!c) return say(`I can't find #${id}.`);
+  if (c.status === 'listed') return say(`#${id} is already listed.`);
+  const d = c.data || {};
+  if (!d.urls || !d.sell) return say(`#${id} has no preview yet. Tap Approve on it again.`);
   const listed = await sheet('list', {
     id,
     row: {
       // PRICE is unrounded so PRICE × rate shows your exact naira price on the site
-      ID: 'CBY-' + id, NAME: d.name, PRICE: sell / c.rate, CATEGORY: d.category || 'Used',
-      POWER: d.power || 'Fuel', 'BODY TYPE': d.body || '', STATUS: 'Available', IMAGE: urls.join(','), DESCRIPTION: copy.description,
+      ID: 'CBY-' + id, NAME: d.name, PRICE: d.sell / c.rate, CATEGORY: d.category || 'Used',
+      POWER: d.power || 'Fuel', 'BODY TYPE': d.body || '', STATUS: 'Available', IMAGE: d.urls.join(','), DESCRIPTION: d.copy.description,
       'DATE IN': new Date().toISOString().slice(0, 10),
     },
     cost: d.naira ? d.naira / c.rate : 0, // asking price, same dollar units as PRICE; goes to the private Costs tab
   });
   await rebuild();
-  await say(`✅ <b>#${id} ${esc(d.name)}</b> is on the site at ${fmtN(sell)}${d.naira ? ` (margin ${fmtN(sell - d.naira)})` : ''}. Pages refresh in a few minutes. Your post is below 👇`);
-  // Ready to post: branded square image with the caption underneath. Long-press to save, then post.
-  const post = postImage(urls[0], { name: d.name, price: fmtN(sell), badge: badgeFor(sell, /new/i.test(d.category || '')) });
-  await sendPhotoSafe(post, urls[0], { caption: `${copy.whatsapp}\n\nMore cars this week 👉 ${env('SITE_URL') || 'autoprimecars.vercel.app'}/best-cars-this-week`.slice(0, 1024) });
-  // If the sheet copied the photos to Drive (PHOTOS = drive), drop the Cloudinary copies (after the post went out) to stay on the free plan.
-  if (String(listed.images || '').includes('drive.google.com')) await cloudDelete(urls.map(publicIdFromUrl).filter(Boolean)).catch(() => {});
+  await say(`✅ <b>#${id} ${esc(d.name)}</b> is on the site at ${fmtN(d.sell)}. Pages refresh in a few minutes. Save the preview above and post it with its caption.`);
+  // If the sheet copied the photos to Drive (PHOTOS = drive), drop the Cloudinary copies to stay on the free plan.
+  if (String(listed.images || '').includes('drive.google.com')) await cloudDelete(d.urls.map(publicIdFromUrl).filter(Boolean)).catch(() => {});
 }
 
 // Posts in your car groups/channels (SOURCE_CHAT_IDS) go straight to the Inbox, whoever posted them.
@@ -65,7 +116,7 @@ async function onMessage(m) {
   const text = m.text || m.caption || '';
   const reply = m.reply_to_message?.text || '';
   const askedFor = reply.match(/^Selling price for #(\d+)/);
-  if (askedFor) return listCar(askedFor[1], m.text || '');
+  if (askedFor) return prepare(askedFor[1], m.text || '');
   if (/^\/start|^\/help/.test(text)) return say(esc(HELP));
   if (/^\/roundup/.test(text)) return runRoundup();
   if (/^\/digest/.test(text)) { const r = await runDigest(); if (!r.scanned) await say('Nothing new in the Inbox yet.'); return; }
@@ -73,19 +124,41 @@ async function onMessage(m) {
 }
 
 async function onButton(q) {
-  const [act, id] = String(q.data || '').split(':');
+  const [act, id, a, b] = String(q.data || '').split(':');
   await tg('answerCallbackQuery', { callback_query_id: q.id });
   const msg = q.message;
   const mark = (label) => tg('editMessageReplyMarkup', { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: { inline_keyboard: [[{ text: label, callback_data: 'x' }]] } }).catch(() => {});
   if (act === 's') { await sheet('set', { items: [{ id, status: 'skipped' }] }); return mark('Skipped'); }
   if (act === 'a') {
-    const d = (await sheet('get', { id })).item?.data || {};
-    await mark('Approved, waiting for price');
-    return tg('sendMessage', {
-      chat_id: msg.chat.id,
-      text: `Selling price for #${id} ${d.name || ''}? Asking is ${d.naira ? fmtN(d.naira) : 'unknown'}. Reply with your price (e.g. 21.5m) or "same".`,
-      reply_markup: { force_reply: true, input_field_placeholder: '21.5m' },
-    });
+    const c = await getItem(id);
+    if (!c) return say(`I can't find #${id}.`);
+    await mark('Approved');
+    return stepMessage(id, c.data || {}, 0);
+  }
+  if (act === 'f') { // an answer to step a: option b
+    const st = STEPS[+a], value = st && st.opts[+b];
+    if (!value) return;
+    const c = await getItem(id);
+    const d = { ...(c.data || {}), [st.key]: value };
+    await saveData(id, d);
+    await mark(`${st.label}: ${value} ✓`);
+    return +a + 1 < STEPS.length ? stepMessage(id, d, +a + 1) : askPrice(id, d);
+  }
+  if (act === 'l') { await mark('Listing…'); return listCar(id); }
+  if (act === 'r') { // new caption, same preview
+    const c = await getItem(id), d = c.data || {};
+    if (!d.urls) return say(`#${id} has no preview yet.`);
+    const img = (await tgFileDataUri(c.photos[0])).split(',')[1];
+    const copy = await writeCopy(c, d, d.sell, img);
+    await saveData(id, { ...d, copy });
+    await say(`New website description for #${id}:\n${esc(copy.description)}`);
+    return tg('editMessageCaption', { chat_id: msg.chat.id, message_id: msg.message_id, caption: postCaption(copy), reply_markup: reviewKeys(id) });
+  }
+  if (act === 'c') {
+    const c = await getItem(id), d = c.data || {};
+    await cloudDelete((d.urls || []).map(publicIdFromUrl).filter(Boolean)).catch(() => {});
+    await saveData(id, { ...d, urls: null }, 'skipped');
+    return mark('Cancelled');
   }
 }
 

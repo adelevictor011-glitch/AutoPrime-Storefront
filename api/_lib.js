@@ -56,7 +56,8 @@ async function sheet(action, data = {}) {
 const RETRY = new Set([429, 500, 502, 503, 504]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function gemini(system, user) {
+// imageB64: optional JPEG (base64) the model looks at alongside the text.
+async function gemini(system, user, imageB64) {
   const models = [env('GEMINI_MODEL') || 'gemini-flash-latest', env('GEMINI_FALLBACK_MODEL') || 'gemini-3.5-flash-lite'];
   let last = '';
   for (const model of models) {
@@ -66,7 +67,7 @@ async function gemini(system, user) {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env('GEMINI_API_KEY') },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
-          contents: [{ role: 'user', parts: [{ text: user }] }],
+          contents: [{ role: 'user', parts: [{ text: user }, ...(imageB64 ? [{ inline_data: { mime_type: 'image/jpeg', data: imageB64 } }] : [])] }],
           generationConfig: { responseMimeType: 'application/json' },
         }),
       });
