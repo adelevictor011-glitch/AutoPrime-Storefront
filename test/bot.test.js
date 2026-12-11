@@ -77,3 +77,12 @@ test('sheet dates in either format', () => {
   assert.equal(dateKey('12/7/2026 14:00:00'), '2026-12-07');
   assert.equal(dateKey(''), '');
 });
+
+test('car box: Gemini 0-1000 [ymin,xmin,ymax,xmax] in, sane fractions out; nonsense falls back', () => {
+  const { execFileSync } = require('child_process');
+  const py = (b) => execFileSync('python3', ['-c', `import sys; sys.path.insert(0, 'api'); import render; print(render.car_box(${typeof b === 'string' ? b : JSON.stringify(b)}))`]).toString().trim();
+  assert.equal(py([0.1, 0.2, 0.9, 0.8]), '[0.1, 0.2, 0.9, 0.8]');
+  assert.equal(py([120, 300, 900, 700]), '[0.08, 0.12, 0.92, 0.92]'); // pixels: the Camry bug
+  assert.equal(py([0.5, 0.2, 0.55, 0.8]), '[0.08, 0.12, 0.92, 0.92]'); // too thin
+  assert.equal(py('None'), '[0.08, 0.12, 0.92, 0.92]');
+});

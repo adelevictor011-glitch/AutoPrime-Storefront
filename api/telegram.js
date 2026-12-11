@@ -19,8 +19,8 @@ const STEPS = [
 
 const COPY = `You write vehicle sales copy for Cars by Youni, a vetted Lagos car marketplace.
 You get the advert text, the confirmed details and a photo of the car.
-Return ONLY JSON: {"description":string,"whatsapp":string,"paint":string,"box":[number,number,number,number]}.
-box: where the main car sits in the photo as [left, top, right, bottom], each a fraction of the photo from 0 to 1.
+Return ONLY JSON: {"description":string,"whatsapp":string,"paint":string,"box_2d":[ymin,xmin,ymax,xmax]}.
+box_2d: the bounding box of the main car in the photo, normalised to 0-1000.
 paint: the car's main body colour in the photo, one word from: white, silver, grey, black, red, orange, yellow, gold, blue, green, brown, beige.
 description: 2-3 plain sentences for the website: condition, body type, fuel, colour and features you can see in the photo or read in the advert, and who it suits. No price, no phone numbers, no emoji.
 whatsapp: 3-5 short lines for social posts with the naira price, one clear call to action, minimal emoji, professional Nigerian-market tone.
@@ -58,6 +58,9 @@ async function writeCopy(c, d, sell, imageB64) {
   }));
 }
 
+// Gemini's own box format, [ymin, xmin, ymax, xmax] in 0-1000 -> [left, top, right, bottom] fractions for the renderer.
+const carBox = (b) => (Array.isArray(b) && b.length === 4 && b.every(Number.isFinite) ? [b[1], b[0], b[3], b[2]].map((v) => v / 1000) : undefined);
+
 // Everything the bookmark post needs, from the answers given in the approval steps.
 const postOpts = (d) => ({
   name: d.name, price: fmtN(d.sell), tag: tagFor(d.sell, /^new$/i.test(d.category || '')),
@@ -81,10 +84,11 @@ async function prepare(id, sellText) {
   const files = await Promise.all(c.photos.map((f) => tgFileDataUri(f)));
   const urls = await Promise.all(files.map((f) => cloudUpload(f, `${FOLDER}/${id}`)));
   const copy = await writeCopy(c, d, sell, files[0].split(',')[1]);
-  await saveData(id, { ...d, sell, urls, copy, paint: copy.paint, box: copy.box }, 'review');
+  const box = carBox(copy.box_2d);
+  await saveData(id, { ...d, sell, urls, copy, paint: copy.paint, box }, 'review');
 
   await say(`<b>Preview #${id}</b> · ${esc(d.category)} · ${esc(d.power)} · ${esc(d.body)} · ${fmtN(sell)}${d.naira ? ` (margin ${fmtN(sell - d.naira)})` : ''}\n\nWebsite description:\n${esc(copy.description)}`);
-  const post = renderUrl(urls[0], postOpts({ ...d, sell, paint: copy.paint, box: copy.box }));
+  const post = renderUrl(urls[0], postOpts({ ...d, sell, paint: copy.paint, box }));
   if (!(await warm(post))) await say('The post design failed to draw, so this preview is the plain photo.');
   return sendPhotoSafe(post, urls[0], { caption: postCaption(copy), reply_markup: reviewKeys(id) });
 }

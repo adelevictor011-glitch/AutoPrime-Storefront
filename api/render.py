@@ -89,11 +89,20 @@ def backdrop(photo, box, shadow, glow):
     return Image.fromarray((np.clip(c, 0, 1) * 255).astype(np.uint8)).convert('RGBA')
 
 
+def car_box(b):
+    # Only trust a box that looks like a car: fractions, in order, at least 15% of the photo wide.
+    try:
+        x0, y0, x1, y1 = (float(v) for v in b)
+    except (TypeError, ValueError):
+        return DEFAULT_BOX
+    ok = 0 <= x0 < x1 <= 1 and 0 <= y0 < y1 <= 1 and x1 - x0 >= 0.15 and y1 - y0 >= 0.1
+    return [x0, y0, x1, y1] if ok else DEFAULT_BOX
+
+
 def render(o, photo):
     tag = o.get('tag') if o.get('tag') in TAG else 'great'
     ribbon, on_ribbon = TAG[tag]
-    box = o.get('box') if isinstance(o.get('box'), list) and len(o['box']) == 4 else DEFAULT_BOX
-    img = backdrop(photo.convert('RGB'), [min(max(float(v), 0), 1) for v in box], PALETTE.get(o.get('palette'), PALETTE['graphite']), ribbon)
+    img = backdrop(photo.convert('RGB'), car_box(o.get('box')), PALETTE.get(o.get('palette'), PALETTE['graphite']), ribbon)
     d = ImageDraw.Draw(img)
     dm8 = lambda s: font('DMSans-800.ttf', s)
 
