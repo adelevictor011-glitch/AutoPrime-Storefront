@@ -139,7 +139,8 @@ const BRAND_FILES = ['logo', 'px', 'ribbon-great', 'ribbon-affluent', 'ribbon-so
   'tint-graphite', 'tint-slate', 'tint-midnight', 'tint-espresso', 'tint-forest'];
 
 const tagFor = (naira, isNew, sold) => (sold ? 'sold' : segment(naira, isNew) === 'affluent' ? 'affluent' : 'great');
-const bandLabel = (n) => (n < 20e6 ? 'Under ₦20m' : n < 35e6 ? '₦20m – ₦35m' : n < 47e6 ? '₦35m – ₦47m' : '₦47m and above');
+// NGN, not ₦: DM Sans (the strip font) has no naira sign.
+const bandLabel = (n) => (n < 20e6 ? 'Under NGN 20m' : n < 35e6 ? 'NGN 20m – 35m' : n < 47e6 ? 'NGN 35m – 47m' : 'NGN 47m and above');
 // "2019 Toyota Camry SE" -> "Camry SE"; short names stay whole.
 function shortName(name) {
   const w = String(name || '').replace(/^\s*(19|20)\d{2}\s+/, '').trim().split(/\s+/);
@@ -156,7 +157,8 @@ function postImage(src, o) {
   const palette = ['graphite', 'slate', 'midnight', 'espresso', 'forest'].includes(o.palette) ? o.palette : 'graphite';
   const tagKey = TAGS[o.tag] ? o.tag : 'great';
   const short = shortName(o.name).toUpperCase();
-  const size = Math.max(60, Math.min(112, Math.floor(880 / (short.length * 0.47))));
+  // the name must end above the tag word (which starts near y 775)
+  const size = Math.max(60, Math.min(112, Math.floor(680 / (short.length * 0.47))));
   const tagLen = tag.label.length * 13;
   const segs = [['Condition', o.condition, 'f6f5f2', '0d0d0f'], ['Fuel', o.fuel, FUEL_COLOR[o.fuel] || 'f0d9b5', '0d0d0f'],
     ['Body', o.body, 'c9d3e0', '0d0d0f'], ['Price', o.tag === 'sold' ? 'Sold' : o.band, tag.color, tag.text]];

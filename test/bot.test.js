@@ -52,7 +52,7 @@ test('secret check', () => {
 test('bookmark post: layers, tags, palettes', () => {
   assert.equal(L.layerText('₦21.5m, A/C'), '%E2%82%A621.5m%252C%20A%252FC');
   const u = L.postImage(`https://res.cloudinary.com/demo/image/upload/${L.XFORM}/carsbyyouni/1/a`, {
-    name: '2019 Toyota Camry, SE', price: '₦21.5m', tag: 'great', palette: 'midnight', condition: 'Foreign Used', fuel: 'Fuel', body: 'Sedan', band: '₦20m – ₦35m' });
+    name: '2019 Toyota Camry, SE', price: '₦21.5m', tag: 'great', palette: 'midnight', condition: 'Foreign Used', fuel: 'Fuel', body: 'Sedan', band: 'NGN 20m – 35m' });
   assert.ok(u.startsWith('https://res.cloudinary.com/demo/image/upload/c_fill,ar_1.4,g_auto/'));
   assert.ok(u.endsWith('/carsbyyouni/1/a'));
   for (const piece of ['tint-midnight', 'glow-great', 'ribbon-great', 'Anton@google', 'CAMRY%252C%20SE', 'Foreign%20Used', 'e_colorize:100,co_rgb:f0d9b5']) assert.ok(u.includes(piece), piece);
@@ -60,7 +60,7 @@ test('bookmark post: layers, tags, palettes', () => {
   assert.equal(L.tagFor(50e6, false), 'affluent');
   assert.equal(L.tagFor(21.5e6, false), 'great');
   assert.equal(L.tagFor(21.5e6, false, true), 'sold');
-  assert.equal(L.bandLabel(21.5e6), '₦20m – ₦35m');
+  assert.equal(L.bandLabel(21.5e6), 'NGN 20m – 35m');
   assert.equal(L.shortName('2019 Toyota Camry SE'), 'Camry SE');
   assert.equal(L.shortName('BMW M4'), 'BMW M4');
   for (const n of L.BRAND_FILES) assert.ok(require('fs').existsSync(`brand/${n}.png`), n);
