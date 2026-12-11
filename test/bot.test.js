@@ -49,21 +49,25 @@ test('secret check', () => {
   assert.ok(!L.okSecret(''));
 });
 
-test('bookmark post: layers, tags, palettes', () => {
-  assert.equal(L.layerText('₦21.5m, A/C'), '%E2%82%A621.5m%252C%20A%252FC');
-  const u = L.postImage(`https://res.cloudinary.com/demo/image/upload/${L.XFORM}/carsbyyouni/1/a`, {
-    name: '2019 Toyota Camry, SE', price: '₦21.5m', tag: 'great', palette: 'midnight', condition: 'Foreign Used', fuel: 'Fuel', body: 'Sedan', band: 'NGN 20m – 35m' });
-  assert.ok(u.startsWith('https://res.cloudinary.com/demo/image/upload/c_fill,ar_1.4,g_auto/'));
-  assert.ok(u.endsWith('/carsbyyouni/1/a'));
-  for (const piece of ['tint-midnight', 'glow-great', 'ribbon-great', 'Anton@google', 'CAMRY%252C%20SE', 'Foreign%20Used', 'e_colorize:100,co_rgb:f0d9b5']) assert.ok(u.includes(piece), piece);
-  assert.ok(!/\/\//.test(u.replace('https://', '')), 'no empty transformation step');
+test('bookmark post: signed render link, tags, and the Python renderer draws it', () => {
+  const crypto = require('crypto');
+  const u = new URL(L.renderUrl('https://res.cloudinary.com/demo/image/upload/carsbyyouni/1/a', { name: 'Toyota Land Cruiser Prado', tag: 'affluent' }));
+  const d = u.searchParams.get('d');
+  assert.equal(u.pathname, '/api/render');
+  assert.equal(u.searchParams.get('s'), crypto.createHmac('sha256', process.env.CRON_SECRET).update(d).digest('hex').slice(0, 24));
+  assert.deepEqual(JSON.parse(Buffer.from(d, 'base64url')), { src: 'https://res.cloudinary.com/demo/image/upload/carsbyyouni/1/a', name: 'Toyota Land Cruiser Prado', tag: 'affluent' });
   assert.equal(L.tagFor(50e6, false), 'affluent');
   assert.equal(L.tagFor(21.5e6, false), 'great');
   assert.equal(L.tagFor(21.5e6, false, true), 'sold');
   assert.equal(L.bandLabel(21.5e6), 'NGN 20m – 35m');
-  assert.equal(L.shortName('2019 Toyota Camry SE'), 'Camry SE');
-  assert.equal(L.shortName('BMW M4'), 'BMW M4');
-  for (const n of L.BRAND_FILES) assert.ok(require('fs').existsSync(`brand/${n}.png`), n);
+  // the renderer itself, on a plain grey photo: a 1080x1350 JPEG comes back
+  const { execFileSync } = require('child_process');
+  const os = require('os'), path = require('path'), fs = require('fs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'render-'));
+  execFileSync('python3', ['-c', `from PIL import Image; Image.new('RGB', (800, 600), (90, 90, 90)).save('${dir}/in.jpg')`]);
+  execFileSync('python3', ['api/render.py', `${dir}/in.jpg`, `${dir}/out.jpg`, JSON.stringify({ name: '2019 Toyota Camry SE', price: '₦21.5M', tag: 'great', band: L.bandLabel(21.5e6), condition: 'Used', fuel: 'Fuel', body: 'Sedan' })]);
+  const size = execFileSync('python3', ['-c', `from PIL import Image; print(Image.open('${dir}/out.jpg').size)`]).toString().trim();
+  assert.equal(size, '(1080, 1350)');
 });
 
 test('sheet dates in either format', () => {

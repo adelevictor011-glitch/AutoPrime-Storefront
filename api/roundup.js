@@ -1,7 +1,7 @@
 // 9pm Lagos: today's listed cars as a ready-to-post carousel, sent to Zee; then a rebuild so
 // /best-cars-this-week stays fresh. Runs from Vercel cron (see vercel.json).
 const { getCsv, parseSheet, dateKey, cleanImg } = require('../build');
-const { env, postImage, coverImage, tagFor, bandLabel, tg, say, rebuild, esc, fmtN, okSecret } = require('./_lib');
+const { env, renderUrl, warm, coverImage, tagFor, bandLabel, tg, say, rebuild, esc, fmtN, okSecret } = require('./_lib');
 
 const lagosToday = () => new Date(Date.now() + 3600e3).toISOString().slice(0, 10); // Lagos is UTC+1, no DST
 
@@ -16,7 +16,7 @@ async function runRoundup(today = lagosToday()) {
   const slide = (c) => {
     const naira = c.basePrice * rate;
     // shortcut: the sheet has no paint colour, so roundup slides use the graphite backdrop; store paint in the sheet if that matters
-    return postImage(cleanImg(c.images[0]), { name: c.name, price: fmtN(naira), tag: tagFor(naira, /^new$/i.test(c.category)), palette: 'graphite',
+    return renderUrl(cleanImg(c.images[0]), { name: c.name, price: fmtN(naira), tag: tagFor(naira, /^new$/i.test(c.category)), palette: 'graphite',
       condition: c.category, fuel: c.power, body: c.body, band: bandLabel(naira) });
   };
   const caption = `Fresh on the lot today 🚗\n\n` +
@@ -27,9 +27,10 @@ async function runRoundup(today = lagosToday()) {
     ...picks.map((c) => ({ type: 'photo', media: slide(c) })),
   ];
   try {
+    if (!(await Promise.all(media.slice(1).map((m) => warm(m.media)))).every(Boolean)) throw new Error('render');
     await tg('sendMediaGroup', { chat_id: env('OWNER_CHAT_ID'), media });
   } catch (e) {
-    // If Cloudinary can't draw a slide, send the plain photos so the post still goes out.
+    // If a slide can't be drawn, send the plain photos so the post still goes out.
     await tg('sendMediaGroup', { chat_id: env('OWNER_CHAT_ID'), media: picks.map((c, i) => ({ type: 'photo', media: cleanImg(c.images[0]), ...(i ? {} : { caption: caption.slice(0, 1024) }) })) });
   }
   await say(`☝️ Tonight's carousel: ${picks.length} car(s). Save the slides and post them with the caption.` +

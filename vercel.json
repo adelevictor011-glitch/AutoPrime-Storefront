@@ -20,6 +20,10 @@
     },
     "api/roundup.js": {
       "maxDuration": 60
+    },
+    "api/render.py": {
+      "maxDuration": 30,
+      "includeFiles": "{brand,fonts}/**"
     }
   },
   "crons": [

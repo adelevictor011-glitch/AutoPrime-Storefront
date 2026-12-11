@@ -1,6 +1,6 @@
 // Telegram webhook for the car-scout bot.
 // Forward car posts here → they wait in the Inbox tab → daily pick → Approve → selling price → listed on the site.
-const { postImage, tagFor, bandLabel, PAINT_PALETTE, uploadBrand, sendPhotoSafe, env, FOLDER, parseNaira, tg, say, tgFileDataUri, sheet, gemini, cloudUpload, publicIdFromUrl, cloudDelete, rebuild, esc, fmtN, okSecret } = require('./_lib');
+const { renderUrl, warm, tagFor, bandLabel, PAINT_PALETTE, sendPhotoSafe, env, FOLDER, parseNaira, tg, say, tgFileDataUri, sheet, gemini, cloudUpload, publicIdFromUrl, cloudDelete, rebuild, esc, fmtN, okSecret } = require('./_lib');
 const { runDigest } = require('./digest');
 const { runRoundup } = require('./roundup');
 
@@ -19,7 +19,8 @@ const STEPS = [
 
 const COPY = `You write vehicle sales copy for Cars by Youni, a vetted Lagos car marketplace.
 You get the advert text, the confirmed details and a photo of the car.
-Return ONLY JSON: {"description":string,"whatsapp":string,"paint":string}.
+Return ONLY JSON: {"description":string,"whatsapp":string,"paint":string,"box":[number,number,number,number]}.
+box: where the main car sits in the photo as [left, top, right, bottom], each a fraction of the photo from 0 to 1.
 paint: the car's main body colour in the photo, one word from: white, silver, grey, black, red, orange, yellow, gold, blue, green, brown, beige.
 description: 2-3 plain sentences for the website: condition, body type, fuel, colour and features you can see in the photo or read in the advert, and who it suits. No price, no phone numbers, no emoji.
 whatsapp: 3-5 short lines for social posts with the naira price, one clear call to action, minimal emoji, professional Nigerian-market tone.
@@ -61,7 +62,7 @@ async function writeCopy(c, d, sell, imageB64) {
 const postOpts = (d) => ({
   name: d.name, price: fmtN(d.sell), tag: tagFor(d.sell, /^new$/i.test(d.category || '')),
   palette: PAINT_PALETTE[String(d.paint || '').toLowerCase()] || 'graphite',
-  condition: d.category, fuel: d.power, body: d.body, band: bandLabel(d.sell),
+  condition: d.category, fuel: d.power, body: d.body, band: bandLabel(d.sell), box: d.box,
 });
 
 const postCaption = (copy) => `${copy.whatsapp}\n\nMore cars this week 👉 ${env('SITE_URL') || 'autoprimecars.vercel.app'}/best-cars-this-week`.slice(0, 1024);
@@ -80,10 +81,11 @@ async function prepare(id, sellText) {
   const files = await Promise.all(c.photos.map((f) => tgFileDataUri(f)));
   const urls = await Promise.all(files.map((f) => cloudUpload(f, `${FOLDER}/${id}`)));
   const copy = await writeCopy(c, d, sell, files[0].split(',')[1]);
-  await saveData(id, { ...d, sell, urls, copy, paint: copy.paint }, 'review');
+  await saveData(id, { ...d, sell, urls, copy, paint: copy.paint, box: copy.box }, 'review');
 
   await say(`<b>Preview #${id}</b> · ${esc(d.category)} · ${esc(d.power)} · ${esc(d.body)} · ${fmtN(sell)}${d.naira ? ` (margin ${fmtN(sell - d.naira)})` : ''}\n\nWebsite description:\n${esc(copy.description)}`);
-  const post = postImage(urls[0], postOpts({ ...d, sell, paint: copy.paint }));
+  const post = renderUrl(urls[0], postOpts({ ...d, sell, paint: copy.paint, box: copy.box }));
+  if (!(await warm(post))) await say('The post design failed to draw, so this preview is the plain photo.');
   return sendPhotoSafe(post, urls[0], { caption: postCaption(copy), reply_markup: reviewKeys(id) });
 }
 
@@ -127,10 +129,6 @@ async function onMessage(m) {
   if (askedFor) return prepare(askedFor[1], m.text || '');
   if (/^\/start|^\/help/.test(text)) return say(esc(HELP));
   if (/^\/roundup/.test(text)) return runRoundup();
-  if (/^\/brandsetup/.test(text)) { // one-time: copy the post design's brand pieces into Cloudinary
-    const done = await uploadBrand(`https://${env('SITE_URL') || 'autoprimecars.vercel.app'}`);
-    return say(`Brand pieces ready in Cloudinary (${done.length}). New posts will use the bookmark design.`);
-  }
   if (/^\/digest/.test(text)) { const r = await runDigest(); if (!r.scanned) await say('Nothing new in the Inbox yet.'); return; }
   return collect(m, true);
 }

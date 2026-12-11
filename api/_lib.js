@@ -124,84 +124,22 @@ function coverImage(src, { headline }) {
   return `https://res.cloudinary.com/${env('CLOUDINARY_CLOUD_NAME')}/${pid ? 'image/upload' : 'image/fetch'}/c_fill,g_auto,w_1080,h_1350/${XFORM}/${layer}/${pid || encodeURIComponent(src)}`;
 }
 
-// ---- the bookmark post (approved Dec 2026): 1080x1350, ribbon = tag, backdrop tint = car paint ----
-// Brand pieces live in Cloudinary under carsbyyouni/brand (uploaded from the site by /brandsetup).
-const BRAND = 'carsbyyouni:brand:';
-const TAGS = {
-  great: { label: 'Great value', color: 'f5a623', text: '0d0d0f' },
-  affluent: { label: 'Affluent pick', color: 'd9b26f', text: '0d0d0f' },
-  sold: { label: 'Sold', color: 'd63b3b', text: 'ffffff' },
-};
+// ---- the bookmark post (approved Dec 2026): drawn by api/render.py from the design-canvas template ----
 // Professional pairings, not the car's own colour: light paint on graphite, red/gold on navy, and so on.
 const PAINT_PALETTE = { white: 'graphite', silver: 'graphite', grey: 'graphite', gray: 'graphite', black: 'slate', red: 'midnight', orange: 'midnight', yellow: 'midnight', gold: 'midnight', blue: 'espresso', green: 'forest', brown: 'forest', beige: 'forest' };
-const FUEL_COLOR = { Fuel: 'f0d9b5', Electric: '7fd6c4', Hybrid: 'a8d58a' };
-const BRAND_FILES = ['logo', 'px', 'ribbon-great', 'ribbon-affluent', 'ribbon-sold', 'glow-great', 'glow-affluent', 'glow-sold',
-  'tint-graphite', 'tint-slate', 'tint-midnight', 'tint-espresso', 'tint-forest'];
-
 const tagFor = (naira, isNew, sold) => (sold ? 'sold' : segment(naira, isNew) === 'affluent' ? 'affluent' : 'great');
 // NGN, not ₦: DM Sans (the strip font) has no naira sign.
 const bandLabel = (n) => (n < 20e6 ? 'Under NGN 20m' : n < 35e6 ? 'NGN 20m – 35m' : n < 47e6 ? 'NGN 35m – 47m' : 'NGN 47m and above');
-// "2019 Toyota Camry SE" -> "Camry SE"; short names stay whole.
-function shortName(name) {
-  const w = String(name || '').replace(/^\s*(19|20)\d{2}\s+/, '').trim().split(/\s+/);
-  return (w.length > 2 ? w.slice(1) : w).join(' ');
+
+// Signed link to the post picture. Same inputs give the same link, which Vercel's CDN then serves from cache.
+function renderUrl(src, o) {
+  const d = Buffer.from(JSON.stringify({ src, ...o })).toString('base64url');
+  const s = crypto.createHmac('sha256', env('CRON_SECRET')).update(d).digest('hex').slice(0, 24);
+  return `https://${env('SITE_URL') || 'autoprimecars.vercel.app'}/api/render?d=${d}&s=${s}`;
 }
 
-const font = (family, size, weight) => `${encodeURIComponent(family)}@google_${size}${weight ? '_' + weight : ''}`;
-const rect = (w, h, color, x, y, g = 'south_west') => `l_${BRAND}px,w_${w},h_${h},c_scale,e_colorize:100,co_rgb:${color}/fl_layer_apply,g_${g},x_${x},y_${y}`;
-const text = (f, t, color, x, y, g = 'south_west', extra = '') => `l_text:${f}:${layerText(t)},co_rgb:${color}${extra}/fl_layer_apply,g_${g},x_${x},y_${y}`;
-
-function postImage(src, o) {
-  const pid = publicIdFromUrl(src);
-  const tag = TAGS[o.tag] || TAGS.great;
-  const palette = ['graphite', 'slate', 'midnight', 'espresso', 'forest'].includes(o.palette) ? o.palette : 'graphite';
-  const tagKey = TAGS[o.tag] ? o.tag : 'great';
-  const short = shortName(o.name).toUpperCase();
-  // the name must end above the tag word (which starts near y 775)
-  const size = Math.max(60, Math.min(112, Math.floor(680 / (short.length * 0.47))));
-  const tagLen = tag.label.length * 13;
-  const segs = [['Condition', o.condition, 'f6f5f2', '0d0d0f'], ['Fuel', o.fuel, FUEL_COLOR[o.fuel] || 'f0d9b5', '0d0d0f'],
-    ['Body', o.body, 'c9d3e0', '0d0d0f'], ['Price', o.tag === 'sold' ? 'Sold' : o.band, tag.color, tag.text]];
-  const layers = [
-    // photo: subject-aware crop, sharp band on a blurred copy of itself, cinematic grade
-    'c_fill,ar_1.4,g_auto', 'c_pad,w_1080,h_1350,b_blurred:400:15', 'e_auto_color', 'e_contrast:20', 'e_vibrance:30',
-    `l_${BRAND}tint-${palette}/fl_layer_apply,g_north_west`,
-    `l_${BRAND}glow-${tagKey}/fl_layer_apply,g_north_west`,
-    `l_${BRAND}logo,w_56,r_12/fl_layer_apply,g_north_west,x_48,y_48`,
-    text(font('DM Sans', 17, 800), 'CARS BY YOUNI', 'ffffff', 118, 66, 'north_west'),
-    // bookmark ribbon (its PNG has a 30px shadow margin) with the model name running down it
-    `l_${BRAND}ribbon-${tagKey}/fl_layer_apply,g_north_east,x_6,y_0`,
-    text(font('Anton', size), short, tag.text, Math.round(36 + (150 - size * 1.2) / 2), 70, 'north_east', ',a_90'),
-    text(font('DM Sans', 15, 800), tag.label.toUpperCase(), tag.text, 101, Math.max(700, 944 - tagLen), 'north_east', ',a_90'),
-    // big price, full name, footer
-    text(font('Anton', 150), o.tag === 'sold' ? 'SOLD' : o.price, 'ffffff', 52, 180),
-    text(font('DM Sans', 30, 800), String(o.name || '').toUpperCase(), 'ffffff', 52, 134),
-    rect(40, 3, tag.color, 52, 108),
-    text(font('DM Sans', 15, 500), 'Checked before listing · autoprimecars.vercel.app', 'e9e6df', 104, 100),
-    // filter strip along the bottom edge
-    ...segs.flatMap(([label, value, bg, fg], i) => [
-      rect(270, 64, bg, i * 270, 0),
-      text(font('DM Sans', 11, 800), label.toUpperCase(), fg, i * 270 + 20, 38),
-      text(font('DM Sans', 18, 800), value || '—', fg, i * 270 + 20, 10),
-    ]),
-    'q_auto,f_jpg',
-  ].join('/');
-  return `https://res.cloudinary.com/${env('CLOUDINARY_CLOUD_NAME')}/${pid ? 'image/upload' : 'image/fetch'}/${layers}/${pid || encodeURIComponent(src)}`;
-}
-
-// Upload (or refresh) the brand pieces from the website into Cloudinary. Run once via /brandsetup.
-async function uploadBrand(site) {
-  const done = [];
-  for (const n of BRAND_FILES) {
-    const params = { overwrite: 'true', public_id: `carsbyyouni/brand/${n}`, timestamp: Math.floor(Date.now() / 1000) };
-    const form = new URLSearchParams({ ...params, file: `${site}/brand/${n}.png`, api_key: env('CLOUDINARY_API_KEY'), signature: cloudSign(params) });
-    const r = await fetch(`https://api.cloudinary.com/v1_1/${env('CLOUDINARY_CLOUD_NAME')}/image/upload`, { method: 'POST', body: form });
-    const d = await r.json();
-    if (!d.public_id) throw new Error(`brand ${n}: ` + JSON.stringify(d.error || d).slice(0, 150));
-    done.push(n);
-  }
-  return done;
-}
+// Draw it now (and warm the cache) so Telegram's fetch is instant; false if the renderer failed.
+const warm = (url) => fetch(url).then((r) => r.ok, () => false);
 
 // Send a photo by URL; if Telegram can't fetch it (e.g. an overlay error), send the fallback photo instead.
 async function sendPhotoSafe(photo, fallback, extra) {
@@ -220,4 +158,4 @@ function okSecret(given) {
   return b.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-module.exports = { layerText, postImage, coverImage, uploadBrand, tagFor, bandLabel, shortName, PAINT_PALETTE, BRAND_FILES, sendPhotoSafe, env, XFORM, FOLDER, segment, parseNaira, tg, say, tgFileDataUri, sheet, gemini, cloudSign, cloudUpload, publicIdFromUrl, cloudDelete, rebuild, esc, fmtN, okSecret };
+module.exports = { layerText, renderUrl, warm, coverImage, tagFor, bandLabel, PAINT_PALETTE, sendPhotoSafe, env, XFORM, FOLDER, segment, parseNaira, tg, say, tgFileDataUri, sheet, gemini, cloudSign, cloudUpload, publicIdFromUrl, cloudDelete, rebuild, esc, fmtN, okSecret };
