@@ -8,6 +8,7 @@ const HELP = `Forward car posts to me (photos + details). I keep them in the Inb
 Every evening I send you the best picks for average and affluent buyers.
 Tap ✅ Approve and I walk you through it: condition, fuel, body type, then your selling price.
 I polish the photos, write the caption from the photo and your answers, and show you a preview to list, redo or cancel.
+/approve 14 starts the steps for Inbox car #14 yourself, even if it wasn't in the pick.
 /digest runs the pick now. /roundup sends today's carousel now (it also comes at 9pm).`;
 
 // The approval steps: the same options as the website's showroom filters.
@@ -133,8 +134,20 @@ async function onMessage(m) {
   if (askedFor) return prepare(askedFor[1], m.text || '');
   if (/^\/start|^\/help/.test(text)) return say(esc(HELP));
   if (/^\/roundup/.test(text)) return runRoundup();
+  const approve = text.match(/^\/approve\s*#?(\d+)/);
+  if (approve) return startSteps(approve[1]);
+  if (/^\/approve/.test(text)) return say('Send /approve and the car\'s Inbox number, like /approve 14.');
   if (/^\/digest/.test(text)) { const r = await runDigest(); if (!r.scanned) await say('Nothing new in the Inbox yet.'); return; }
   return collect(m, true);
+}
+
+// Approve from the daily pick or by hand (/approve 14): same steps either way.
+async function startSteps(id) {
+  const c = await getItem(id);
+  if (!c) return say(`I can't find #${id} in the Inbox.`);
+  if (c.status === 'listed') return say(`#${id} is already listed.`);
+  if (!c.data?.name) return say(`I haven't read #${id} yet. Send /digest first, then /approve ${id} again.`);
+  return stepMessage(id, c.data, 0);
 }
 
 async function onButton(q) {
@@ -143,12 +156,7 @@ async function onButton(q) {
   const msg = q.message;
   const mark = (label) => tg('editMessageReplyMarkup', { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: { inline_keyboard: [[{ text: label, callback_data: 'x' }]] } }).catch(() => {});
   if (act === 's') { await sheet('set', { items: [{ id, status: 'skipped' }] }); return mark('Skipped'); }
-  if (act === 'a') {
-    const c = await getItem(id);
-    if (!c) return say(`I can't find #${id}.`);
-    await mark('Approved');
-    return stepMessage(id, c.data || {}, 0);
-  }
+  if (act === 'a') { await mark('Approved'); return startSteps(id); }
   if (act === 'f') { // an answer to step a: option b
     const st = STEPS[+a], value = st && st.opts[+b];
     if (!value) return;
