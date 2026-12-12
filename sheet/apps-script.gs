@@ -112,6 +112,7 @@ function doPost(e) {
         case 'set': return out_(set_(b.items || []));
         case 'get': return out_({ item: get_(b.id) });
         case 'list': return out_(list_(b.id, b.row, b.cost));
+        case 'snapshot': return out_(snapshot_());
         default: return out_({ error: 'unknown action' });
       }
     } finally { lock.releaseLock(); }
@@ -168,6 +169,22 @@ function get_(id) {
     var it = item_(rows[i]); it.rate = rate_(); return it;
   }
   return null;
+}
+
+// Read-only copy of the tabs, so the bot can answer your questions (owner chat only).
+function snapshot_() {
+  function tab(name, last) {
+    var sh = ss_().getSheetByName(name);
+    if (!sh) return [];
+    var v = sh.getDataRange().getDisplayValues();
+    return last && v.length > last + 1 ? [v[0]].concat(v.slice(-last)) : v;
+  }
+  var inbox = tab(INBOX, 80).map(function (r, i) {
+    if (!i) return ['ID', 'RECEIVED', 'TEXT', 'STATUS', 'NAME', 'ASKING', 'SCORE'];
+    var d = {}; try { d = r[7] ? JSON.parse(r[7]) : {}; } catch (e) {}
+    return [r[0], r[2], String(r[4]).slice(0, 300), r[6], d.name || '', d.price || '', d.score || ''];
+  });
+  return { listings: tab(INVENTORY), costs: tab(COSTS), archive: tab(ARCHIVE, 60), inbox: inbox, today: new Date().toISOString().slice(0, 10) };
 }
 
 function list_(id, row, cost) {

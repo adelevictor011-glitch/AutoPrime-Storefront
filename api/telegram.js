@@ -2,6 +2,7 @@
 // Forward car posts here → they wait in the Inbox tab → daily pick → Approve → selling price → listed on the site.
 const { renderUrl, warm, tagFor, bandLabel, PAINT_PALETTE, sendPhotoSafe, env, FOLDER, parseNaira, tg, say, tgFileDataUri, sheet, gemini, cloudUpload, publicIdFromUrl, cloudDelete, rebuild, esc, fmtN, okSecret } = require('./_lib');
 const { runDigest, readOne } = require('./digest');
+const { getCsv } = require('../build');
 const { runRoundup } = require('./roundup');
 
 const HELP = `Forward car posts to me (photos + details). I reply with the car's number and an ✅ Approve button.
@@ -9,6 +10,7 @@ Every evening I send you the best picks for average and affluent buyers.
 Tap ✅ Approve and I walk you through it: condition, fuel, body type, then your selling price.
 I polish the photos, write the caption from the photo and your answers, and show you a preview to list, redo or cancel.
 /approve 14 starts the steps for Inbox car #14 yourself, even if it wasn't in the pick.
+Ask me anything about your cars: end it with ? or start with /ask (e.g. how much profit this month?).
 /digest runs the pick now. /roundup sends today's carousel now (it also comes at 9pm).`;
 
 // The approval steps: the same options as the website's showroom filters.
@@ -143,8 +145,29 @@ async function onMessage(m) {
   const approve = text.match(/^\/approve\s*#?(\d+)/);
   if (approve) return startSteps(approve[1]);
   if (/^\/approve/.test(text)) return say('Send /approve and the car\'s Inbox number, like /approve 14.');
+  if (isQuestion(m)) return answer(text.replace(/^\/ask\s*/, ''));
   if (/^\/digest/.test(text)) { const r = await runDigest(); if (!r.scanned) await say('Nothing new in the Inbox yet.'); return; }
   return collect(m, true);
+}
+
+// Your questions about the business: "/ask …", or any text without a photo that ends in "?".
+const isQuestion = (m) => !m.photo && /^\/ask\b|\?\s*$/.test(m.text || '');
+
+const ASK = `You are the back-office assistant for Cars by Youni, a Lagos car reseller run by Zee.
+Answer Zee's question using ONLY the sheet data given (listings = cars on the website; PRICE is in US dollars, multiply by the RATE row for naira;
+costs = private cost and profit per car; archive = sold cars after 45 days; inbox = car posts received, with status collecting / sent / passed / review / listed).
+Be brief and exact: lead with the number or answer, naira like ₦75,000,000, no more than 6 short lines. Do arithmetic carefully.
+If the data can't answer it, say what's missing. Return ONLY JSON: {"answer":"..."}`;
+
+async function answer(q) {
+  if (!q.trim()) return say('Ask me anything about your cars, like: how many cars are listed? or what profit did I make this month?');
+  let data = await sheet('snapshot').catch(() => null);
+  if (!data || data.error) {
+    // the Sheet script hasn't been redeployed with "snapshot" yet: answer from the public listings only
+    data = { listings: (await getCsv()).split('\n').slice(0, 200), note: 'Only the public listings are available: costs, archive and inbox need the Sheet script redeployed.' };
+  }
+  const r = await gemini(ASK, `Question: ${q}\n\nSheet data (JSON):\n${JSON.stringify(data).slice(0, 120000)}`).catch(() => null);
+  return say(r?.answer ? esc(String(r.answer)) : "I couldn't answer that just now. Try again in a minute.");
 }
 
 // Approve from the daily pick or by hand (/approve 14): same steps either way.

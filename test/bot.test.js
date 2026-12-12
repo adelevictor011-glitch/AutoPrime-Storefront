@@ -147,3 +147,24 @@ test('phone flow: forwarding a car gets a numbered receipt with Approve; Approve
   assert.equal(sets[0]?.data?.naira, 9.5e6);
   assert.ok(sent.some((m) => /condition|Condition/.test(m.text || m.caption || '')), 'steps did not start');
 });
+
+test('questions: "...?" from you is answered from the Sheet snapshot, not saved as a car', async () => {
+  const saved = global.fetch;
+  const sent = [], actions = [];
+  let prompt = '';
+  global.fetch = async (url, o) => {
+    const b = JSON.parse(o?.body || '{}');
+    if (url === process.env.SHEET_SCRIPT_URL) { actions.push(b.action); return { ok: true, json: async () => (b.action === 'snapshot' ? { listings: [['ID', 'NAME'], ['CBY-15', '2025 Toyota Camry SE']], costs: [], archive: [], inbox: [] } : { ok: true }) }; }
+    if (String(url).includes('generativelanguage')) { prompt = b.contents[0].parts[0].text; return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"answer":"1 car is listed: 2025 Toyota Camry SE."}' }] } }] }) }; }
+    sent.push(b); return { ok: true, json: async () => ({ ok: true, result: {} }) };
+  };
+  const owner = { id: Number(process.env.OWNER_CHAT_ID), type: 'private' };
+  try {
+    const h = require('../api/telegram.js');
+    await h({ method: 'POST', headers: { 'x-telegram-bot-api-secret-token': process.env.CRON_SECRET }, body: { message: { chat: owner, from: owner, message_id: 9, text: 'How many cars are listed?' } } }, { status() { return this; }, json() {}, send() {}, end() {} });
+  } finally { global.fetch = saved; }
+  assert.deepEqual(actions, ['snapshot']); // never 'collect'
+  assert.match(prompt, /How many cars are listed\?/);
+  assert.match(prompt, /CBY-15/);
+  assert.ok(sent.some((m) => /1 car is listed/.test(m.text || '')));
+});
