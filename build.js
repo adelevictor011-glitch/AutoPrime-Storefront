@@ -43,7 +43,8 @@ function parseSheet(text) {
       description: cols[7] || '',
       video: cols[8] || '',
       dateIn: cols[9] || '',
-      body: cols[11] || ''   // L = BODY TYPE (J, K are DATE IN, DATE SOLD)
+      body: cols[11] || '',  // L = BODY TYPE (J, K are DATE IN, DATE SOLD)
+      mileage: cols[12] || '', location: cols[13] || '',  // M, N
     };
   });
   const rateRow = data.find(i => i.id.toString().toUpperCase() === 'RATE');
@@ -74,7 +75,11 @@ const FALLBACK_IMG = `${SITE}/og-image.png`;
 const naira = (base, rate) => Math.round(base * rate / 1000) * 1000;
 const priceLabel = (base, rate) => (base > 0) ? ('₦' + naira(base, rate).toLocaleString('en-NG')) : 'Price on request';
 const CONTACT_EMAIL = "carsbyyouni@gmail.com";
-const emailLink = (c, rate) => `mailto:${CONTACT_EMAIL}?subject=` + encodeURIComponent('Enquiry: ' + c.name) + '&body=' + encodeURIComponent(
+// Enquiries go to WhatsApp when WHATSAPP_NUMBER is set in Vercel (digits with country code, e.g. 2348012345678), else to email.
+const WA = String(process.env.WHATSAPP_NUMBER || '').replace(/\D/g, '');
+const contactLink = (subject, body) => WA ? `https://wa.me/${WA}?text=${encodeURIComponent(body)}`
+  : `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+const emailLink = (c, rate) => contactLink('Enquiry: ' + c.name,
   `Hi Cars by Youni — I'm interested in the ${c.name} (${priceLabel(c.basePrice, rate)}). Please confirm availability and delivery timelines.`);
 
 // ---- static (crawlable) cards on the home page; each links to its detail page ----
@@ -148,11 +153,14 @@ function renderItemList(cars, rate, slugs) {
 }
 
 function renderSeed(cars, rate) {
-  return `<script>window.__INITIAL_CARS__=${JSON.stringify(cars)};window.__INITIAL_RATE__=${JSON.stringify(rate)};</script>`;
+  return `<script>window.__INITIAL_CARS__=${JSON.stringify(cars)};window.__INITIAL_RATE__=${JSON.stringify(rate)};window.__WA__=${JSON.stringify(WA)};</script>`;
 }
 
 // ---- one standalone, crawlable, shareable page per car ----
 const YMARK = `<svg viewBox="0 0 120 120" width="34" height="34" fill="none" aria-hidden="true"><rect x="4" y="4" width="112" height="112" rx="24" fill="#0d0d0f"/><path d="M40 20 L46 42 A14 14 0 0 0 74 42 L80 20" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M47 69 C47 62,54 62,60 69 C66 76,73 76,73 69 C73 62,66 62,60 69 C54 76,47 76,47 69 Z" stroke="#f5a623" stroke-width="7" stroke-linejoin="round"/><path d="M60 82 V99" stroke="#fff" stroke-width="10" stroke-linecap="round"/></svg>`;
+
+// Condition · fuel · body · year · mileage · location, same as carFacts() in template.html.
+const carFacts = (c) => [c.category, c.power, c.body, (String(c.name).match(/\b(19|20)\d{2}\b/) || [])[0], c.mileage, c.location].filter(Boolean).join(' · ');
 
 function renderCarPage(c, slug, rate) {
   const imgs = c.images.length ? c.images : [FALLBACK_IMG];
@@ -213,7 +221,7 @@ function renderCarPage(c, slug, rate) {
 a{color:inherit}.wrap{max-width:900px;margin:0 auto;padding:24px}
 .nav{display:flex;align-items:center;gap:12px;padding:18px 24px;position:sticky;top:0;background:rgba(246,245,242,.9);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid #eceae5}
 .brand{font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:20px}
-.amber{color:#f5a623}.kicker{font-weight:700;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#94a3b8}
+.amber{color:#f5a623}.kicker{font-weight:700;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#64748b}
 h1{font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:30px;line-height:1.1;margin:8px 0 10px}
 .price{font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:30px;margin:0 0 18px}
 .stage{background:#fcfcfc;border:1px solid #eceae5;border-radius:24px;padding:20px;text-align:center}
@@ -233,12 +241,14 @@ h1{font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:30px
   ${thumbs}
   <div style="margin-top:26px">
     ${sold ? '<span class="sold">Sold</span><br>' : ''}
-    <div class="kicker">${esc(c.category)} &middot; ${esc(c.power)}</div>
+    <div class="kicker">${esc(carFacts(c))}</div>
     <h1>${esc(c.name)}</h1>
     <div class="price">${esc(price)}</div>
     <p class="desc">${esc(desc)}</p>
-    ${sold ? '' : `<a class="btn" href="${emailLink(c, rate)}" rel="nofollow">Check availability</a>`}
-    <a class="btn ghost" href="/#request" style="margin-left:10px">Can't find it? We'll source it</a>
+    <div style="display:flex;flex-wrap:wrap;gap:10px">
+    ${sold ? '' : `<a class="btn" href="${emailLink(c, rate)}" rel="nofollow">${WA ? 'Chat on WhatsApp' : 'Check availability'}</a>`}
+    <a class="btn ghost" href="/#request">Can't find it? We'll source it</a>
+    </div>
     <p style="color:#64748b;font-size:13px;margin-top:18px">Nationwide delivery across Nigeria &middot; financing available (ask for terms).</p>
   </div>
 </main>

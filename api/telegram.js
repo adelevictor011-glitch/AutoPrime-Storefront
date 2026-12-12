@@ -110,6 +110,7 @@ async function listCar(id) {
       ID: 'CBY-' + id, NAME: d.name, PRICE: d.sell / c.rate, CATEGORY: d.category || 'Used',
       POWER: d.power || 'Fuel', 'BODY TYPE': d.body || '', STATUS: 'Available', IMAGE: [post, ...d.urls].join(','), DESCRIPTION: d.copy.description, // branded post first, then the photos
       'DATE IN': new Date().toISOString().slice(0, 10),
+      MILEAGE: d.mileage_km ? `${Number(d.mileage_km).toLocaleString('en-NG')} km` : '', LOCATION: d.location || '',
     },
     cost: d.naira ? d.naira / c.rate : 0, // asking price, same dollar units as PRICE; goes to the private Costs tab
   });

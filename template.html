@@ -58,6 +58,9 @@
 }
 
 /* Cars by Youni — precompiled utilities (no CDN). */
+.card-media{aspect-ratio:4/5}  /* the branded post's shape */
+.engine-btn{bottom:5.5rem;right:1rem}  /* clear of the post's logo, ribbon and filter strip */
+@media (max-width:767px){header.hero-compact{padding-top:2rem;padding-bottom:2.5rem}.hero-compact h2{font-size:2.75rem;margin-bottom:1.5rem}}
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:currentColor}
 html{line-height:1.5;-webkit-text-size-adjust:100%;font-family:'DM Sans',ui-sans-serif,system-ui,sans-serif}
 body{margin:0;line-height:inherit}
@@ -310,6 +313,33 @@ ol,ul{list-style:none;margin:0;padding:0}
 .z-50{z-index:50;}
 .z-\[100\]{z-index:100;}
 
+/* Utilities the page used but the precompiled CSS never had (found in the Dec 2026 audit). */
+@keyframes pulse{50%{opacity:.5}}
+.animate-pulse{animation:pulse 2s cubic-bezier(.4,0,.6,1) infinite;}
+.bg-\[\#fcfcfc\]{background-color:#fcfcfc;}
+.bg-blue-50{background-color:rgb(var(--amber-50));}
+.bg-blue-600{background-color:rgb(var(--amber));}
+.bg-slate-950{background-color:rgb(var(--ink));}
+.cursor-not-allowed{cursor:not-allowed;}
+.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}
+.h-6{height:1.5rem;}.h-screen{height:100vh;}.min-h-screen{min-height:100vh;}
+.hover\:bg-white:hover{background-color:#fff;}
+.hover\:text-slate-600:hover{color:rgb(var(--n500));}
+.inline-block{display:inline-block;}
+.max-w-4xl{max-width:56rem;}.max-w-7xl{max-width:80rem;}
+.mb-3{margin-bottom:.75rem;}
+.opacity-\[0\.03\]{opacity:.03;}
+.p-12{padding:3rem;}.pb-32{padding-bottom:8rem;}
+.rotate-12{--tw-rot:12deg;transform:translate(var(--tw-tx,0),var(--tw-ty,0)) rotate(var(--tw-rot,0)) skewX(var(--tw-skx,0)) scaleX(var(--tw-sx,1)) scaleY(var(--tw-sy,1));}
+.selection\:text-ink::selection{color:rgb(var(--ink));}
+.shadow-\[0_-5px_20px_rgba\(0\,0\,0\,0\.05\)\]{box-shadow:0 -5px 20px rgba(0,0,0,.05);}
+.shadow-md{box-shadow:0 4px 6px -1px rgb(0 0 0 / .1),0 2px 4px -2px rgb(0 0 0 / .1);}
+.sticky{position:sticky;}
+.text-4xl{font-size:2.25rem;line-height:2.5rem;}
+.text-slate-200{color:rgb(var(--n200));}
+.text-xs{font-size:.75rem;line-height:1rem;}
+.transition{transition-property:color,background-color,border-color,opacity,box-shadow,transform;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:150ms;}
+.w-14{width:3.5rem;}.w-7{width:1.75rem;}.w-8{width:2rem;}
 @media (min-width:768px){
 .md\:border-8{border-width:8px;}
 .md\:flex{display:flex;}
@@ -411,6 +441,16 @@ ol,ul{list-style:none;margin:0;padding:0}
 /* ---- component styles ---- */
 body { font-family: 'DM Sans', sans-serif; scroll-behavior: smooth; }
 html, body { overflow-x: clip; }
+@media (min-width:768px){
+.md\:gap-6{gap:1.5rem;}.md\:gap-8{gap:2rem;}.md\:gap-12{gap:3rem;}.md\:gap-16{gap:4rem;}
+.md\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr));}
+.md\:h-8{height:2rem;}.md\:h-9{height:2.25rem;}.md\:w-8{width:2rem;}
+.md\:mb-7{margin-bottom:1.75rem;}.md\:mb-12{margin-bottom:3rem;}.md\:mt-48{margin-top:12rem;}
+.md\:p-16{padding:4rem;}.md\:pt-24{padding-top:6rem;}
+.md\:rounded-\[1rem\]{border-radius:1rem;}
+.md\:text-\[8px\]{font-size:11px;}
+.md\:tracking-\[0\.4em\]{letter-spacing:.4em;}.md\:tracking-\[0\.5em\]{letter-spacing:.5em;}
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 .font-display { font-family: 'Fraunces', serif; }
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
@@ -470,6 +510,12 @@ html, body { overflow-x: clip; }
         // --- CONFIGURATION ---
         const BRAND = "Cars by Youni";
         const CONTACT_EMAIL = "carsbyyouni@gmail.com";
+        // WhatsApp when the site was built with WHATSAPP_NUMBER set, otherwise email.
+        const WA = window.__WA__ || '';
+        const contact = (subject, body) => {
+            window.location.href = WA ? `https://wa.me/${WA}?text=${encodeURIComponent(body)}`
+                : `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        };
         const WHATSAPP_NUMBER = "2349122503132"; // unchanged — swap if MBY uses a different sales line
         const BACKEND_API = window.YOUNICARS_API || window.MADEBYYOUNI_API || window.AUTOPRIME_API || 'http://localhost:3001';
         const GOOGLE_SHEET_CSV_URL ="https://docs.google.com/spreadsheets/d/e/2PACX-1vT0qeDSTiJkeT9UkU0XvKaoSRpjT6wxCDNeRaiXonPBvpUUo176DlEIxk_qYBDF_2v5Qu4XLim5w3ia/pub?gid=0&single=true&output=csv"; 
@@ -529,7 +575,7 @@ html, body { overflow-x: clip; }
                             <iframe src={embed} title="Engine Start Experience" allow="autoplay; encrypted-media" allowFullScreen></iframe>
                         </div>
                         <div className="bg-slate-900 p-4 md:p-6 text-center">
-                            <p className="text-white font-black uppercase text-[8px] md:text-[10px] tracking-[0.4em]">Engine Start Experience · Cars by Youni</p>
+                            <p className="text-white font-black uppercase text-[11px] md:text-[10px] tracking-[0.4em]">Engine Start Experience · Cars by Youni</p>
                         </div>
                     </div>
                 </div>
@@ -639,7 +685,7 @@ html, body { overflow-x: clip; }
                     >
                         <div ref={trackRef} className="flex h-full will-change-transform" style={{ transform: 'translate3d(0,0,0)' }}>
                             {imgs.map((src, i) => (
-                                <div key={i} className="min-w-full h-full flex items-center justify-center p-6">
+                                <div key={i} className="min-w-full h-full flex items-center justify-center">
                                     <img
                                         src={src}
                                         alt={`${alt} — photo ${i + 1}`}
@@ -678,6 +724,9 @@ html, body { overflow-x: clip; }
             );
         };
 
+        // Condition · fuel · body · year · mileage · location, whatever the sheet has.
+        const carFacts = (c) => [c.category, c.power, c.body, (String(c.name).match(/\b(19|20)\d{2}\b/) || [])[0], c.mileage, c.location].filter(Boolean).join(' · ');
+
         // --- COMPONENT: VEHICLE CARD ---
         const Card = ({ car, slug, formatPrice }) => {
             const [showSpecs, setShowSpecs] = useState(false);
@@ -685,32 +734,22 @@ html, body { overflow-x: clip; }
 
             const handleEnquiry = () => {
                 const msg = `Hi Cars by Youni — I'm interested in the ${car.name} (${formatPrice(car.basePrice)}). Please confirm availability and delivery timelines.`;
-                window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Enquiry: ' + car.name)}&body=${encodeURIComponent(msg)}`;
+                contact('Enquiry: ' + car.name, msg);
             };
 
             return (
                 <div className="bg-white rounded-[2.5rem] md:rounded-[3.5rem] overflow-hidden shadow-2xl border border-white flex flex-col group transition-all hover:shadow-blue-200/40 relative">
                     {/* Media Section */}
-                    <div className="relative h-60 md:h-72 bg-[#fcfcfc] overflow-hidden">
+                    <div className="relative card-media bg-[#fcfcfc] overflow-hidden">
                         <Gallery images={car.images} alt={car.name} disabled={car.status === 'Sold'} />
-
-                        {/* Top Badges */}
-                        <div className="absolute top-6 left-6 md:top-8 md:left-8 flex flex-col gap-2 z-30 pointer-events-none">
-                            <span className="bg-white/95 backdrop-blur px-3 py-1 md:px-4 md:py-1.5 rounded-full text-[8px] md:text-[10px] font-black uppercase tracking-widest shadow-xl border border-slate-100">{car.category}</span>
-                            {car.power.toLowerCase().includes('electric') && (
-                                <span className="bg-amber text-ink px-3 py-1 md:px-4 md:py-1.5 rounded-full text-[8px] md:text-[10px] font-black uppercase flex items-center gap-1.5 shadow-lg shadow-amber/30">
-                                    <Icon name="zap" className="w-3 h-3 md:w-3.5 md:h-3.5 fill-current"/> EV
-                                </span>
-                            )}
-                        </div>
 
                         {/* Start Engine UX Callout */}
                         {car.video && car.status !== 'Sold' && (
                             <button 
                                 onClick={() => setActiveVideo(car.video)} 
-                                className="absolute top-6 right-6 md:top-8 md:right-8 z-30 bg-amber text-ink px-4 py-2 md:px-5 md:py-2.5 rounded-2xl shadow-2xl pulse-engine flex items-center gap-2 md:gap-3 group/btn hover:bg-ink hover:text-white transition-colors"
+                                className="absolute engine-btn z-30 bg-amber text-ink px-4 py-2 md:px-5 md:py-2.5 rounded-2xl shadow-2xl pulse-engine flex items-center gap-2 md:gap-3 group/btn hover:bg-ink hover:text-white transition-colors"
                             >
-                                <span className="text-[8px] md:text-[10px] font-black uppercase tracking-widest">Start Engine</span>
+                                <span className="text-[11px] md:text-[10px] font-black uppercase tracking-widest">Start Engine</span>
                                 <Icon name="play" className="w-3 h-3 md:w-4 md:h-4 fill-current"/>
                             </button>
                         )}
@@ -727,13 +766,14 @@ html, body { overflow-x: clip; }
                         <div className="flex justify-between items-start mb-2">
                             <h3 className="text-xl md:text-2xl font-black uppercase italic leading-tight tracking-tighter line-clamp-2">{car.name}</h3>
                         </div>
+                        <p className="text-xs font-bold text-slate-500 mb-4">{carFacts(car)}</p>
                         
                         <div className="flex flex-wrap items-center gap-3 md:gap-4 mb-6 md:mb-8">
-                            <p className="text-[8px] md:text-[10px] text-slate-400 font-black uppercase tracking-[0.2em] flex items-center gap-1.5 md:gap-2">
+                            <p className="text-[11px] md:text-[10px] text-slate-400 font-black uppercase tracking-[0.2em] flex items-center gap-1.5 md:gap-2">
                                 <Icon name="truck" className="w-3 md:w-3.5 h-3 md:h-3.5 text-blue-600"/> Nationwide Delivery
                             </p>
                             <div className="hidden xs:block h-1 w-1 bg-slate-200 rounded-full"></div>
-                            <span className="text-[8px] md:text-[10px] text-ink font-black uppercase tracking-widest flex items-center gap-1.5">
+                            <span className="text-[11px] md:text-[10px] text-ink font-black uppercase tracking-widest flex items-center gap-1.5">
                                 <Icon name="shield" className="w-3 md:w-3.5 h-3 md:h-3.5"/> Quality Verified
                             </span>
                         </div>
@@ -741,31 +781,31 @@ html, body { overflow-x: clip; }
                         <div className="mt-auto border-t border-slate-100 pt-6 md:pt-8">
                             <div className="flex flex-col xs:flex-row justify-between items-start xs:items-end gap-4 mb-6 md:mb-8">
                                 <div>
-                                    <p className="text-[9px] md:text-[11px] font-black text-slate-300 uppercase tracking-[0.3em] mb-1">Price</p>
+                                    <p className="text-[11px] font-black text-slate-500 uppercase tracking-[0.3em] mb-1">Price</p>
                                     <p className="font-display text-ink font-black text-2xl md:text-3xl tracking-tight italic">{formatPrice(car.basePrice)}</p>
                                 </div>
                                 <button 
                                     onClick={handleEnquiry} 
                                     disabled={car.status === 'Sold'} 
-                                    className={`w-full xs:w-auto px-6 md:px-8 py-3.5 md:py-4 rounded-[1.2rem] md:rounded-[1.5rem] font-black text-[9px] md:text-[11px] uppercase tracking-[0.2em] transition-all shadow-xl active:scale-95 ${
+                                    className={`w-full xs:w-auto px-6 md:px-8 py-3.5 md:py-4 rounded-[1.2rem] md:rounded-[1.5rem] font-black text-[11px] md:text-[11px] uppercase tracking-[0.2em] transition-all shadow-xl active:scale-95 ${
                                         car.status === 'Sold' 
                                         ? 'bg-slate-100 text-slate-300 cursor-not-allowed' 
                                         : 'bg-ink text-white hover:bg-amber hover:text-ink'
                                     }`}
                                 >
-                                    {car.status === 'Sold' ? 'Sold' : 'Check Availability'}
+                                    {car.status === 'Sold' ? 'Sold' : (WA ? 'Chat on WhatsApp' : 'Check Availability')}
                                 </button>
                             </div>
 
                             <button 
                                 onClick={() => setShowSpecs(!showSpecs)} 
-                                className="w-full bg-slate-50 border border-slate-100 p-3 md:p-4 rounded-xl md:rounded-2xl text-[8px] md:text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-blue-600 transition-all flex items-center justify-center gap-2 md:gap-3"
+                                className="w-full bg-slate-50 border border-slate-100 p-3 md:p-4 rounded-xl md:rounded-2xl text-[11px] md:text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-blue-600 transition-all flex items-center justify-center gap-2 md:gap-3"
                             >
                                 <Icon name="info" className={`w-3.5 md:w-4 h-3.5 md:h-4 transition-transform ${showSpecs ? 'rotate-180' : ''}`}/> 
                                 {showSpecs ? 'Collapse Specifications' : 'View Full Specifications'}
                             </button>
 
-                            <a href={`/showroom/${slug}`} className="block w-full text-center mt-3 text-[9px] md:text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-amber transition-colors">View details page →</a>
+                            <a href={`/showroom/${slug}`} className="block w-full text-center mt-3 text-[11px] md:text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-amber transition-colors">View details page →</a>
 
                             {showSpecs && (
                                 <div className="mt-4 p-5 md:p-6 bg-slate-50/50 rounded-2xl md:rounded-3xl border border-slate-100 animate-fade-in text-center">
@@ -825,7 +865,8 @@ html, body { overflow-x: clip; }
                             images: (cols[6] || '').split(',').map(cleanImg).filter(i => i !== ''),
                             description: cols[7] || '',
                             video: cols[8] || '',
-                            body: cols[11] || ''
+                            body: cols[11] || '',
+                            mileage: cols[12] || '', location: cols[13] || ''
                         };
                     });
 
@@ -874,7 +915,7 @@ html, body { overflow-x: clip; }
                 <div className="h-screen flex flex-col items-center justify-center bg-ink text-white px-6 text-center">
                     <div className="animate-pulse"><YMark className="w-14 h-14 md:w-16 md:h-16 mb-8" /></div>
                     <p className="font-display italic text-2xl md:text-3xl mb-3">Cars by <span className="text-amber">Youni</span></p>
-                    <p className="text-[9px] md:text-[10px] font-black uppercase tracking-[0.5em] text-slate-400 animate-pulse">Syncing inventory</p>
+                    <p className="text-[11px] md:text-[10px] font-black uppercase tracking-[0.5em] text-slate-400 animate-pulse">Syncing inventory</p>
                 </div>
             );
 
@@ -894,8 +935,8 @@ html, body { overflow-x: clip; }
                                 <a href="#financing" className="hover:text-blue-600 transition">Financing</a>
                             </div>
                             <div className="flex items-center gap-1.5 md:gap-2 bg-slate-100 p-1 md:p-1.5 rounded-[0.8rem] md:rounded-[1rem]">
-                                <button onClick={() => setCurrency('USD')} className={`px-3 md:px-4 py-1.5 rounded-[0.6rem] md:rounded-[0.7rem] text-[9px] md:text-[10px] font-black transition-all ${currency === 'USD' ? 'bg-amber text-ink shadow-md' : 'text-slate-400 hover:text-slate-600'}`}>USD</button>
-                                <button onClick={() => setCurrency('NGN')} className={`px-3 md:px-4 py-1.5 rounded-[0.6rem] md:rounded-[0.7rem] text-[9px] md:text-[10px] font-black transition-all ${currency === 'NGN' ? 'bg-amber text-ink shadow-md' : 'text-slate-400 hover:text-slate-600'}`}>NGN</button>
+                                <button onClick={() => setCurrency('USD')} className={`px-3 md:px-4 py-1.5 rounded-[0.6rem] md:rounded-[0.7rem] text-[11px] md:text-[10px] font-black transition-all ${currency === 'USD' ? 'bg-amber text-ink shadow-md' : 'text-slate-400 hover:text-slate-600'}`}>USD</button>
+                                <button onClick={() => setCurrency('NGN')} className={`px-3 md:px-4 py-1.5 rounded-[0.6rem] md:rounded-[0.7rem] text-[11px] md:text-[10px] font-black transition-all ${currency === 'NGN' ? 'bg-amber text-ink shadow-md' : 'text-slate-400 hover:text-slate-600'}`}>NGN</button>
                             </div>
                         </div>
                     </nav>
@@ -904,19 +945,19 @@ html, body { overflow-x: clip; }
                     <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden glass-nav border-t border-slate-100 px-6 py-4 flex justify-around items-center shadow-[0_-5px_20px_rgba(0,0,0,0.05)]">
                         <a href="#showroom" className="relative flex flex-col items-center gap-1 text-slate-400 hover:text-blue-600 transition-colors">
                             <Icon name="car" className="w-5 h-5"/>
-                            <span className="text-[8px] font-black uppercase tracking-widest">Fleet</span>
+                            <span className="text-[11px] font-black uppercase tracking-widest">Fleet</span>
                         </a>
                         <a href="#request" className="relative flex flex-col items-center gap-1 text-slate-400 hover:text-blue-600 transition-colors">
                             <Icon name="search" className="w-5 h-5"/>
-                            <span className="text-[8px] font-black uppercase tracking-widest">Source</span>
+                            <span className="text-[11px] font-black uppercase tracking-widest">Source</span>
                         </a>
                         <a href="#financing" className="relative flex flex-col items-center gap-1 text-slate-400 hover:text-blue-600 transition-colors">
                             <Icon name="credit" className="w-5 h-5"/>
-                            <span className="text-[8px] font-black uppercase tracking-widest">Finance</span>
+                            <span className="text-[11px] font-black uppercase tracking-widest">Finance</span>
                         </a>
                     </nav>
 
-                    <header id="showroom" className="max-w-7xl mx-auto pt-16 md:pt-32 pb-16 md:pb-24 px-6 md:px-8 text-center">
+                    <header id="showroom" className="hero-compact max-w-7xl mx-auto pt-16 md:pt-32 pb-16 md:pb-24 px-6 md:px-8 text-center">
                         <h1 className="sr-only">Cars by Youni: quality cars, delivered nationwide</h1>
                         <p className="text-ink text-[10px] md:text-[11px] font-black uppercase tracking-[0.4em] md:tracking-[0.6em] mb-6 md:mb-8">Sourced · Inspected · Delivered <span className="text-amber">·</span> Nationwide</p>
                         <h2 className="font-display text-5xl md:text-8xl lg:text-9xl font-black italic tracking-tight leading-[0.9] md:leading-[0.85] mb-12 md:mb-16">The <br/>Showroom.</h2>
@@ -943,7 +984,7 @@ html, body { overflow-x: clip; }
                             </div>
                             <div className="flex flex-wrap items-center justify-center gap-4 md:gap-6">
                                 <div className="flex items-center gap-2">
-                                    <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-slate-400">Sort</span>
+                                    <span className="text-[11px] md:text-[10px] font-black uppercase tracking-widest text-slate-400">Sort</span>
                                     <select value={sortBy} onChange={e => setSortBy(e.target.value)} aria-label="Sort vehicles" className="bg-white border border-slate-100 rounded-xl px-4 py-2 text-[10px] md:text-xs font-bold uppercase tracking-wider shadow-sm outline-none cursor-pointer">
                                         <option value="featured">Featured</option>
                                         <option value="price-asc">Price: Low to High</option>
@@ -978,7 +1019,7 @@ html, body { overflow-x: clip; }
                                 onSubmit={(e) => {
                                     e.preventDefault();
                                     const body = `Hi Cars by Youni — sourcing request:\n- Make/Model: ${req.make}\n- Target budget: ${req.budget}\n\nThanks.`;
-                                    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Sourcing request')}&body=${encodeURIComponent(body)}`;
+                                    contact('Sourcing request', body);
                                 }}
                                 className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6"
                             >
@@ -1002,7 +1043,7 @@ html, body { overflow-x: clip; }
                                 onSubmit={(e) => {
                                     e.preventDefault();
                                     const body = `Hi Cars by Youni — trade-in / swap:\n- My car: ${tradeIn.car}\n- Year: ${tradeIn.year}\n- Condition / mileage: ${tradeIn.condition}\n- Car I want: ${tradeIn.want}\n- Name: ${tradeIn.name}\n- Phone: ${tradeIn.phone}\n\nThanks.`;
-                                    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Trade-in / swap request')}&body=${encodeURIComponent(body)}`;
+                                    contact('Trade-in / swap request', body);
                                 }}
                                 className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 text-left"
                             >
@@ -1022,7 +1063,7 @@ html, body { overflow-x: clip; }
                         <div className="bg-slate-950 rounded-[3rem] md:rounded-[4.5rem] p-10 md:p-24 text-white relative overflow-hidden">
                             <div className="absolute top-0 right-0 p-12 md:p-16 opacity-[0.03] rotate-12"><Icon name="credit" className="w-64 h-64 md:w-96 md:h-96 text-white"/></div>
                             <div className="relative text-center">
-                                <span className="bg-amber text-ink px-4 md:px-6 py-1.5 md:py-2 rounded-full text-[8px] md:text-[10px] font-black uppercase tracking-[0.4em] md:tracking-[0.5em] mb-8 md:mb-10 inline-block">Financing</span>
+                                <span className="bg-amber text-ink px-4 md:px-6 py-1.5 md:py-2 rounded-full text-[11px] md:text-[10px] font-black uppercase tracking-[0.4em] md:tracking-[0.5em] mb-8 md:mb-10 inline-block">Financing</span>
                                 <h3 className="font-display text-4xl md:text-7xl font-black italic tracking-tight mb-4 md:mb-6 leading-[0.9]">Apply for<br/>a payment plan.</h3>
                                 <p className="text-slate-400 max-w-xl mx-auto mb-10 md:mb-14 text-sm md:text-lg font-medium italic leading-relaxed uppercase tracking-tight">Share a few details and the team follows up with a structured plan — cost spread across an agreed schedule.</p>
                             </div>
@@ -1030,7 +1071,7 @@ html, body { overflow-x: clip; }
                                 onSubmit={(e) => {
                                     e.preventDefault();
                                     const body = `Hi Cars by Youni — financing application:\n- Vehicle of interest: ${finance.vehicle}\n- Down payment: ${finance.down}\n- Monthly budget: ${finance.monthly}\n- Timeline: ${finance.timeline}\n- Name: ${finance.name}\n- Phone: ${finance.phone}\n\nThanks.`;
-                                    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Financing application')}&body=${encodeURIComponent(body)}`;
+                                    contact('Financing application', body);
                                 }}
                                 className="relative grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 max-w-3xl mx-auto"
                             >
@@ -1051,10 +1092,10 @@ html, body { overflow-x: clip; }
                             <Icon name="car" className="w-6 md:w-8 h-6 md:h-8"/>
                             <Icon name="zap" className="w-6 md:w-8 h-6 md:h-8"/>
                         </div>
-                        <p className="text-slate-400 text-[8px] md:text-[10px] font-black uppercase tracking-[0.4em] md:tracking-[0.6em] mb-4 leading-relaxed italic">
+                        <p className="text-slate-400 text-[11px] md:text-[10px] font-black uppercase tracking-[0.4em] md:tracking-[0.6em] mb-4 leading-relaxed italic">
                             Cars by Youni • Vehicle Sourcing & Nationwide Delivery • DMS v5.1.0
                         </p>
-                        <p className="text-slate-300 text-[7px] md:text-[8px] font-bold uppercase tracking-[0.3em] md:tracking-[0.4em]">A division of Made by Youni Ltd • RC 9411546 • Live inventory · Nationwide delivery active</p>
+                        <p className="text-slate-500 text-[11px] font-bold uppercase tracking-[0.3em] md:tracking-[0.4em]">A division of Made by Youni Ltd • RC 9411546 • Live inventory · Nationwide delivery active</p>
                     </footer>
                 </div>
             );
