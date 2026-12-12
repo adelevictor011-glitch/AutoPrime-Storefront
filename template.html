@@ -841,7 +841,8 @@ html, body { overflow-x: clip; }
                 return () => clearInterval(interval);
             }, [fetchData]);
 
-            const formatPrice = (p) => (p > 0) ? `${currency === 'USD' ? '$' : '₦'}${Math.round(p * (rates[currency] || 1)).toLocaleString()}` : 'Price on request';
+            // Naira to the nearest ₦1,000: the sheet's CSV rounds PRICE to cents, which leaves odd endings like ₦74,999,996.
+            const formatPrice = (p) => (p > 0) ? (currency === 'USD' ? `$${Math.round(p).toLocaleString()}` : `₦${(Math.round(p * (rates.NGN || 1) / 1000) * 1000).toLocaleString()}`) : 'Price on request';
             const slugs = useMemo(() => assignSlugs(cars), [cars]);
             const slugFor = (car) => { const i = cars.indexOf(car); return i >= 0 ? slugs[i] : slugify(car.name); };
             // Standard options always show; anything else typed in the sheet is added after them.

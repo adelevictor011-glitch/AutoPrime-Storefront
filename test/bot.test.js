@@ -3,6 +3,10 @@ const assert = require('node:assert');
 process.env.CLOUDINARY_CLOUD_NAME = 'demo';
 process.env.CLOUDINARY_API_SECRET = 'abcd';
 process.env.CRON_SECRET = 's3cret';
+process.env.SHEET_SCRIPT_URL = 'https://sheet.test';
+process.env.OWNER_CHAT_ID = '1';
+process.env.TELEGRAM_BOT_TOKEN = 't';
+process.env.CLOUDINARY_API_KEY = 'k';
 const L = require('../api/_lib');
 
 test('price bands', () => {
@@ -85,4 +89,21 @@ test('car box: Gemini 0-1000 [ymin,xmin,ymax,xmax] in, sane fractions out; nonse
   assert.equal(py([120, 300, 900, 700]), '[0.08, 0.12, 0.92, 0.92]'); // pixels: the Camry bug
   assert.equal(py([0.5, 0.2, 0.55, 0.8]), '[0.08, 0.12, 0.92, 0.92]'); // too thin
   assert.equal(py('None'), '[0.08, 0.12, 0.92, 0.92]');
+});
+
+test('List it writes every Sheet1 column (a stray comment once dropped DESCRIPTION)', async () => {
+  const saved = global.fetch;
+  let row;
+  const item = { id: 15, status: 'review', rate: 1460, data: { name: '2025 Toyota Camry SE', category: 'Foreign Used', power: 'Hybrid', body: 'Sedan', naira: 69e6, sell: 75e6, urls: ['https://res.cloudinary.com/c/image/upload/q_auto/carsbyyouni/15/a'], copy: { description: 'Deep blue hybrid.' }, paint: 'blue' } };
+  global.fetch = async (url, o) => {
+    if (url === process.env.SHEET_SCRIPT_URL) { const b = JSON.parse(o.body); if (b.action === 'list') row = b.row; return { ok: true, json: async () => (b.action === 'get' ? { item } : { ok: true }) }; }
+    if (String(url).includes('api.cloudinary.com')) return { ok: true, json: async () => ({ public_id: 'carsbyyouni/15/post' }) };
+    return { ok: true, json: async () => ({ ok: true, result: {} }) };
+  };
+  try {
+    const h = require('../api/telegram.js');
+    await h({ method: 'POST', headers: { 'x-telegram-bot-api-secret-token': process.env.CRON_SECRET }, body: { callback_query: { id: 'q', from: { id: Number(process.env.OWNER_CHAT_ID) }, data: 'l:15', message: { chat: { id: 1 }, message_id: 2 } } } }, { status() { return this; }, json() {}, send() {}, end() {} });
+  } finally { global.fetch = saved; }
+  for (const k of ['ID', 'NAME', 'PRICE', 'CATEGORY', 'POWER', 'BODY TYPE', 'STATUS', 'IMAGE', 'DESCRIPTION', 'DATE IN']) assert.ok(row && row[k], `missing ${k}`);
+  assert.match(row.IMAGE, /carsbyyouni\/15\/post,/); // branded post first
 });

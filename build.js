@@ -70,7 +70,9 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
   .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const FALLBACK_IMG = `${SITE}/og-image.png`;
 // "Price on request" when there is no real price (fixes ₦0 listings)
-const priceLabel = (base, rate) => (base > 0) ? ('₦' + Math.round(base * rate).toLocaleString('en-NG')) : 'Price on request';
+// The sheet's published CSV keeps PRICE to 2 decimals, so dollars × rate lands a few naira off (₦74,999,996); round to the nearest ₦1,000.
+const naira = (base, rate) => Math.round(base * rate / 1000) * 1000;
+const priceLabel = (base, rate) => (base > 0) ? ('₦' + naira(base, rate).toLocaleString('en-NG')) : 'Price on request';
 const CONTACT_EMAIL = "carsbyyouni@gmail.com";
 const emailLink = (c, rate) => `mailto:${CONTACT_EMAIL}?subject=` + encodeURIComponent('Enquiry: ' + c.name) + '&body=' + encodeURIComponent(
   `Hi Cars by Youni — I'm interested in the ${c.name} (${priceLabel(c.basePrice, rate)}). Please confirm availability and delivery timelines.`);
@@ -125,7 +127,7 @@ function renderItemList(cars, rate, slugs) {
         "availability": String(c.status).toLowerCase() === 'sold' ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
         "seller": { "@type": "AutoDealer", "name": "Cars by Youni" }
       };
-      if (c.basePrice > 0) { offer.priceCurrency = "NGN"; offer.price = Math.round(c.basePrice * rate); }
+      if (c.basePrice > 0) { offer.priceCurrency = "NGN"; offer.price = naira(c.basePrice, rate); }
       return {
         "@type": "ListItem",
         "position": i + 1,
@@ -163,7 +165,7 @@ function renderCarPage(c, slug, rate) {
   const metaDesc = `${c.name} — ${price}. ${c.category} · ${c.power}. Nationwide delivery across Nigeria from Cars by Youni.`;
 
   const offer = { "@type": "Offer", "availability": sold ? "https://schema.org/SoldOut" : "https://schema.org/InStock", "url": url, "seller": { "@type": "AutoDealer", "name": "Cars by Youni" } };
-  if (c.basePrice > 0) { offer.priceCurrency = "NGN"; offer.price = Math.round(c.basePrice * rate); }
+  if (c.basePrice > 0) { offer.priceCurrency = "NGN"; offer.price = naira(c.basePrice, rate); }
   const ld = {
     "@context": "https://schema.org", "@type": "Car", "name": c.name, "url": url,
     "image": imgs, "description": desc, "fuelType": c.power,
