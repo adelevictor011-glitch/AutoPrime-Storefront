@@ -76,10 +76,14 @@ const emailLink = (c, rate) => `mailto:${CONTACT_EMAIL}?subject=` + encodeURICom
   `Hi Cars by Youni — I'm interested in the ${c.name} (${priceLabel(c.basePrice, rate)}). Please confirm availability and delivery timelines.`);
 
 // ---- static (crawlable) cards on the home page; each links to its detail page ----
+// Same phone-sized copies as the page's sized() in template.html.
+const sized = (src, w) => /res\.cloudinary\.com\/[^/]+\/image\/upload\//.test(src) ? src.replace('/image/upload/', `/image/upload/w_${w},c_limit/`)
+  : src.includes('/api/render?') ? `${src}&w=${w}` : src;
+
 function renderCards(cars, rate, slugs) {
   if (!cars.length) return '';
   const items = cars.map((c, i) => {
-    const img = c.images[0] || FALLBACK_IMG;
+    const img = c.images[0] ? sized(c.images[0], 600) : FALLBACK_IMG;
     const sold = String(c.status).toLowerCase() === 'sold';
     const href = `/showroom/${slugs[i]}`;
     return `      <article style="background:rgb(var(--surface));border:1px solid rgb(var(--n100));border-radius:24px;overflow:hidden;box-shadow:0 10px 30px rgb(var(--ink) / .06)">
@@ -174,7 +178,7 @@ function renderCarPage(c, slug, rate) {
     ]
   };
   const thumbs = imgs.length > 1 ? `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">${imgs.map((im, i) =>
-    `<img src="${esc(im)}" alt="${esc(c.name)} photo ${i + 1}" loading="lazy" onclick="document.getElementById('yc-main').src=this.src" style="width:84px;height:64px;object-fit:cover;border-radius:12px;cursor:pointer;border:1px solid #e2e8f0;background:#fff">`).join('')}</div>` : '';
+    `<img src="${esc(sized(im, 200))}" data-full="${esc(sized(im, 1080))}" alt="${esc(c.name)} photo ${i + 1}" loading="lazy" onclick="document.getElementById('yc-main').src=this.dataset.full" style="width:84px;height:64px;object-fit:cover;border-radius:12px;cursor:pointer;border:1px solid #e2e8f0;background:#fff">`).join('')}</div>` : '';
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -223,7 +227,7 @@ h1{font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:30px
 <header class="nav"><a href="/" style="display:flex;align-items:center;gap:10px;text-decoration:none">${YMARK}<span class="brand">Cars by <span class="amber">Youni</span></span></a></header>
 <main class="wrap">
   <a href="/" style="text-decoration:none;color:#94a3b8;font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase">&larr; All vehicles</a>
-  <div class="stage" style="margin-top:14px"><img id="yc-main" class="main" src="${esc(main)}" alt="${esc(c.name)}"></div>
+  <div class="stage" style="margin-top:14px"><img id="yc-main" class="main" src="${esc(sized(main, 1080))}" alt="${esc(c.name)}"></div>
   ${thumbs}
   <div style="margin-top:26px">
     ${sold ? '<span class="sold">Sold</span><br>' : ''}
@@ -262,7 +266,7 @@ function renderWeekPage(cars, rate, slugs, today = new Date()) {
   const fresh = list.filter((x) => x.d >= weekAgo);
   const picks = fresh.length >= 6 ? fresh : list.slice(0, Math.max(6, fresh.length));
   const day = today.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' });
-  const card = (x) => `<a class="car" href="/showroom/${x.slug}"><img src="${esc(x.c.images[0] || FALLBACK_IMG)}" alt="${esc(x.c.name)}" loading="lazy"><div><div class="kicker">${esc(x.c.category)} &middot; ${esc(x.c.power)}${x.c.body ? ' &middot; ' + esc(x.c.body) : ''}</div><b>${esc(x.c.name)}</b><div class="p">${esc(priceLabel(x.c.basePrice, rate))}</div></div></a>`;
+  const card = (x) => `<a class="car" href="/showroom/${x.slug}"><img src="${esc(x.c.images[0] ? sized(x.c.images[0], 600) : FALLBACK_IMG)}" alt="${esc(x.c.name)}" loading="lazy"><div><div class="kicker">${esc(x.c.category)} &middot; ${esc(x.c.power)}${x.c.body ? ' &middot; ' + esc(x.c.body) : ''}</div><b>${esc(x.c.name)}</b><div class="p">${esc(priceLabel(x.c.basePrice, rate))}</div></div></a>`;
   const sections = BANDS.map(([label, lo, hi]) => {
     const inBand = picks.filter((x) => { const n = x.c.basePrice * rate; return n >= lo && n < hi; });
     return inBand.length ? `<h2>${label}</h2>${inBand.map(card).join('')}` : '';

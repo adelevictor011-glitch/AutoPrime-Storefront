@@ -162,8 +162,11 @@ def render(o, photo):
             value = value[:-2] + '…'
         d.text((x + 20, H - 36), value, font=fv, fill='#' + fg)
 
+    img = img.convert('RGB')
+    if o.get('w') in (200, 600, 800, 1080):  # smaller copies for phones
+        img = img.resize((o['w'], o['w'] * H // W), Image.LANCZOS)
     out = io.BytesIO()
-    img.convert('RGB').save(out, 'JPEG', quality=90)
+    img.save(out, 'JPEG', quality=85, progressive=True)
     return out.getvalue()
 
 
@@ -181,6 +184,8 @@ class handler(BaseHTTPRequestHandler):
             return
         try:
             o = json.loads(base64.urlsafe_b64decode(d + '=' * (-len(d) % 4)))
+            w = qs.get('w', [''])[0]  # unsigned on purpose: only these few sizes are drawn, so it can't be abused
+            o['w'] = int(w) if w in ('200', '600', '800', '1080') else None
             src = str(o.get('src', ''))
             if not src.startswith(('https://res.cloudinary.com/', 'https://lh3.googleusercontent.com/', 'https://drive.google.com/')):
                 raise ValueError('photo must come from our Cloudinary or Drive')

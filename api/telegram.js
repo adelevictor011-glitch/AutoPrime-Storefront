@@ -100,12 +100,15 @@ async function listCar(id) {
   if (c.status === 'listed') return say(`#${id} is already listed.`);
   const d = c.data || {};
   if (!d.urls || !d.sell) return say(`#${id} has no preview yet. Tap Approve on it again.`);
+  // Keep the post in Cloudinary: its CDN copy survives our deploys (Vercel's cache doesn't) and can be resized for phones.
+  const render = renderUrl(d.urls[0], postOpts(d));
+  const post = await cloudUpload(render, `carsbyyouni/${id}`, 'q_auto/f_auto').catch(() => render);
   const listed = await sheet('list', {
     id,
     row: {
       // PRICE is unrounded so PRICE × rate shows your exact naira price on the site
       ID: 'CBY-' + id, NAME: d.name, PRICE: d.sell / c.rate, CATEGORY: d.category || 'Used',
-      POWER: d.power || 'Fuel', 'BODY TYPE': d.body || '', STATUS: 'Available', IMAGE: [renderUrl(d.urls[0], postOpts(d)), ...d.urls].join(','), // branded post is the site's main picture DESCRIPTION: d.copy.description,
+      POWER: d.power || 'Fuel', 'BODY TYPE': d.body || '', STATUS: 'Available', IMAGE: [post, ...d.urls].join(','), // branded post is the site's main picture DESCRIPTION: d.copy.description,
       'DATE IN': new Date().toISOString().slice(0, 10),
     },
     cost: d.naira ? d.naira / c.rate : 0, // asking price, same dollar units as PRICE; goes to the private Costs tab

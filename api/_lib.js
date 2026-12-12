@@ -87,13 +87,13 @@ function cloudSign(params) {
   return crypto.createHash('sha1').update(s + env('CLOUDINARY_API_SECRET')).digest('hex');
 }
 
-async function cloudUpload(dataUri, folder) {
+async function cloudUpload(dataUri, folder, xform = XFORM) {
   const params = { folder, timestamp: Math.floor(Date.now() / 1000) };
   const form = new URLSearchParams({ ...params, file: dataUri, api_key: env('CLOUDINARY_API_KEY'), signature: cloudSign(params) });
   const r = await fetch(`https://api.cloudinary.com/v1_1/${env('CLOUDINARY_CLOUD_NAME')}/image/upload`, { method: 'POST', body: form });
   const d = await r.json();
   if (!d.public_id) throw new Error('cloudinary upload: ' + JSON.stringify(d.error || d).slice(0, 200));
-  return `https://res.cloudinary.com/${env('CLOUDINARY_CLOUD_NAME')}/image/upload/${XFORM}/${d.public_id}`;
+  return `https://res.cloudinary.com/${env('CLOUDINARY_CLOUD_NAME')}/image/upload/${xform}/${d.public_id}`;
 }
 
 // Pulls "carsbyyouni/12/abc" out of a delivery URL; ignores anything not on our cloud/folder.
