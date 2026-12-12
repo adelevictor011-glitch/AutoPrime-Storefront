@@ -108,6 +108,15 @@ test('List it writes every Sheet1 column (a stray comment once dropped DESCRIPTI
   assert.match(row.IMAGE, /carsbyyouni\/15\/post,/); // branded post first
 });
 
+test('car text from adverts cannot close the page script tags', () => {
+  const B = require('../build');
+  const evil = { name: 'Camry</script><script>alert(1)</script>', description: '</script><img src=x onerror=alert(1)>', category: 'Used', power: 'Fuel', body: 'Sedan', basePrice: 10000, images: ['https://res.cloudinary.com/demo/image/upload/a.jpg'], status: 'Available' };
+  const seed = B.renderSeed([evil], 1500);
+  assert.equal(seed.match(/<\/script>/g).length, 1); // only the real closing tag
+  assert.deepEqual(JSON.parse(seed.slice(seed.indexOf('=') + 1, seed.indexOf(';window.__INITIAL_RATE__')))[0].name, evil.name);
+  const page = B.renderCarPage(evil, 'camry', 1500);
+  assert.ok(!/<\/script><script>alert/.test(page) && !/<\/script><img/.test(page));
+
 test('phone flow: forwarding a car gets a numbered receipt with Approve; Approve reads an unread car on the spot', async () => {
   const saved = global.fetch;
   const sent = [], sets = [];

@@ -69,6 +69,8 @@ function assignSlugs(cars) {
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
   .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// JSON inside <script>: escape "<" so a car name or description containing "</script>" can't end the tag (adverts are untrusted).
+const scriptJson = (v, ...a) => JSON.stringify(v, ...a).replace(/</g, '\\u003c');
 const FALLBACK_IMG = `${SITE}/og-image.png`;
 // "Price on request" when there is no real price (fixes ₦0 listings)
 // The sheet's published CSV keeps PRICE to 2 decimals, so dollars × rate lands a few naira off (₦74,999,996); round to the nearest ₦1,000.
@@ -149,11 +151,11 @@ function renderItemList(cars, rate, slugs) {
       };
     })
   };
-  return `<script type="application/ld+json">\n${JSON.stringify(ld, null, 2)}\n</script>`;
+  return `<script type="application/ld+json">\n${scriptJson(ld, null, 2)}\n</script>`;
 }
 
 function renderSeed(cars, rate) {
-  return `<script>window.__INITIAL_CARS__=${JSON.stringify(cars)};window.__INITIAL_RATE__=${JSON.stringify(rate)};window.__WA__=${JSON.stringify(WA)};</script>`;
+  return `<script>window.__INITIAL_CARS__=${scriptJson(cars)};window.__INITIAL_RATE__=${scriptJson(rate)};window.__WA__=${scriptJson(WA)};</script>`;
 }
 
 // ---- one standalone, crawlable, shareable page per car ----
@@ -213,8 +215,8 @@ function renderCarPage(c, slug, rate) {
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<script type="application/ld+json">${JSON.stringify(ld)}</script>
-<script type="application/ld+json">${JSON.stringify(crumbs)}</script>
+<script type="application/ld+json">${scriptJson(ld)}</script>
+<script type="application/ld+json">${scriptJson(crumbs)}</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,900;1,9..144,900&family=DM+Sans:wght@400;500;700&display=swap">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f5f2;color:#0d0d0f;font-family:'DM Sans',sans-serif;line-height:1.6}
@@ -300,7 +302,7 @@ function renderWeekPage(cars, rate, slugs, today = new Date()) {
 <meta property="og:image" content="${esc(picks[0] ? picks[0].c.images[0] || FALLBACK_IMG : FALLBACK_IMG)}">
 <meta name="theme-color" content="#0d0d0f">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<script type="application/ld+json">${JSON.stringify(ld)}</script>
+<script type="application/ld+json">${scriptJson(ld)}</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,900&family=DM+Sans:wght@400;700&display=swap">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f5f2;color:#0d0d0f;font-family:'DM Sans',sans-serif;line-height:1.5}
