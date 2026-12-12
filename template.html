@@ -49,12 +49,17 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;0,9..144,900;1,9..144,700;1,9..144,900&family=DM+Sans:wght@400;500;700&display=swap">
     <style>
+/* Hallmark · checked: 2026-12-12 · genre: editorial (inferred)
+ * floor: 0 FAIL · fixed: 10 (7a, 10a, 20, 39a, 48)
+ * built: the project · redesign: polish · v2.0.0 */
 :root{
   /* Cars by Youni brand: ink, amber, paper, plus warm neutrals mixed from them (were Tailwind slate). Channels, so alpha works: rgb(var(--ink) / .5) */
   --ink:13 13 15; --amber:245 166 35; --paper:246 245 242; --surface:252 251 248; --danger:220 38 38;
   --amber-50:253 244 227; --amber-100:251 231 196; --amber-200:247 212 146;
   --n50:249 248 245; --n100:239 237 232; --n200:226 223 216; --n300:204 199 190;
   --n400:116 110 100; --n500:96 91 83; --n900:28 26 23;
+  --media:252 252 252; /* photo well behind car cut-outs */
+  --font-body:'DM Sans',ui-sans-serif,system-ui,sans-serif; --font-display:'Fraunces',serif;
 }
 
 /* Cars by Youni — precompiled utilities (no CDN). */
@@ -62,7 +67,7 @@
 .engine-btn{bottom:5.5rem;right:1rem}  /* clear of the post's logo, ribbon and filter strip */
 @media (max-width:767px){header.hero-compact{padding-top:2rem;padding-bottom:2.5rem}.hero-compact h2{font-size:2.75rem;margin-bottom:1.5rem}}
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:currentColor}
-html{line-height:1.5;-webkit-text-size-adjust:100%;font-family:'DM Sans',ui-sans-serif,system-ui,sans-serif}
+html{line-height:1.5;-webkit-text-size-adjust:100%;font-family:var(--font-body)}
 body{margin:0;line-height:inherit}
 h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit;margin:0}
 p,figure{margin:0}
@@ -122,8 +127,6 @@ ol,ul{list-style:none;margin:0;padding:0}
 .bottom-4{bottom:1rem;}
 .cursor-grab{cursor:grab;}
 .cursor-grabbing{cursor:grabbing;}
-.disabled\:opacity-0:disabled{opacity:0.0;}
-.disabled\:pointer-events-none:disabled{pointer-events:none;}
 .drop-shadow-2xl{filter:drop-shadow(0 25px 25px rgb(var(--ink) / 0.15));}
 .duration-300{transition-duration:300ms;}
 .duration-700{transition-duration:700ms;}
@@ -291,7 +294,7 @@ ol,ul{list-style:none;margin:0;padding:0}
 .tracking-wider{letter-spacing:0.05em;}
 .tracking-widest{letter-spacing:0.1em;}
 .transform{transform:translate(var(--tw-tx,0),var(--tw-ty,0)) rotate(var(--tw-rot,0)) skewX(var(--tw-skx,0)) scaleX(var(--tw-sx,1)) scaleY(var(--tw-sy,1));}
-.transition-all{transition-property:color,background-color,border-color,box-shadow,opacity,transform,width;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:.15s;}
+.transition-all{transition-property:color,background-color,border-color,box-shadow,opacity,transform;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:.15s;}
 .transition-colors{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:.15s;}
 .transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:.15s;}
 .uppercase{text-transform:uppercase;}
@@ -316,14 +319,17 @@ ol,ul{list-style:none;margin:0;padding:0}
 /* Utilities the page used but the precompiled CSS never had (found in the Dec 2026 audit). */
 @keyframes pulse{50%{opacity:.5}}
 .animate-pulse{animation:pulse 2s cubic-bezier(.4,0,.6,1) infinite;}
-.bg-\[\#fcfcfc\]{background-color:#fcfcfc;}
+.bg-media{background-color:rgb(var(--media));}
 .bg-blue-50{background-color:rgb(var(--amber-50));}
 .bg-blue-600{background-color:rgb(var(--amber));}
 .bg-slate-950{background-color:rgb(var(--ink));}
 .cursor-not-allowed{cursor:not-allowed;}
+.disabled\:bg-slate-100:disabled{background-color:rgb(var(--n100));}
+.disabled\:text-slate-300:disabled{color:rgb(var(--n300));}
+.disabled\:cursor-not-allowed:disabled{cursor:not-allowed;}
 .grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}
 .h-6{height:1.5rem;}.h-screen{height:100vh;}.min-h-screen{min-height:100vh;}
-.hover\:bg-white:hover{background-color:#fff;}
+.hover\:bg-white:hover{background-color:rgb(var(--surface));}
 .hover\:text-slate-600:hover{color:rgb(var(--n500));}
 .inline-block{display:inline-block;}
 .max-w-4xl{max-width:56rem;}.max-w-7xl{max-width:80rem;}
@@ -332,8 +338,8 @@ ol,ul{list-style:none;margin:0;padding:0}
 .p-12{padding:3rem;}.pb-32{padding-bottom:8rem;}
 .rotate-12{--tw-rot:12deg;transform:translate(var(--tw-tx,0),var(--tw-ty,0)) rotate(var(--tw-rot,0)) skewX(var(--tw-skx,0)) scaleX(var(--tw-sx,1)) scaleY(var(--tw-sy,1));}
 .selection\:text-ink::selection{color:rgb(var(--ink));}
-.shadow-\[0_-5px_20px_rgba\(0\,0\,0\,0\.05\)\]{box-shadow:0 -5px 20px rgba(0,0,0,.05);}
-.shadow-md{box-shadow:0 4px 6px -1px rgb(0 0 0 / .1),0 2px 4px -2px rgb(0 0 0 / .1);}
+.shadow-\[0_-5px_20px_rgba\(0\,0\,0\,0\.05\)\]{box-shadow:0 -5px 20px rgb(var(--ink) / .05);}
+.shadow-md{box-shadow:0 4px 6px -1px rgb(var(--ink) / .1),0 2px 4px -2px rgb(var(--ink) / .1);}
 .sticky{position:sticky;}
 .text-4xl{font-size:2.25rem;line-height:2.5rem;}
 .text-slate-200{color:rgb(var(--n200));}
@@ -439,7 +445,7 @@ ol,ul{list-style:none;margin:0;padding:0}
 }
 
 /* ---- component styles ---- */
-body { font-family: 'DM Sans', sans-serif; scroll-behavior: smooth; }
+body { font-family: var(--font-body); scroll-behavior: smooth; }
 html, body { overflow-x: clip; }
 @media (min-width:768px){
 .md\:gap-6{gap:1.5rem;}.md\:gap-8{gap:2rem;}.md\:gap-12{gap:3rem;}.md\:gap-16{gap:4rem;}
@@ -452,7 +458,7 @@ html, body { overflow-x: clip; }
 .md\:tracking-\[0\.4em\]{letter-spacing:.4em;}.md\:tracking-\[0\.5em\]{letter-spacing:.5em;}
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
-.font-display { font-family: 'Fraunces', serif; }
+.font-display { font-family: var(--font-display); }
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 .sold-stencil { text-shadow: 0 0 20px rgb(var(--danger) / 0.5); }
 .glass-nav { background: rgb(var(--surface) / 0.9); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
@@ -670,7 +676,7 @@ html, body { overflow-x: clip; }
                 else setIndex(ni);                      // effect glides to new frame
             };
 
-            const navBtn = "absolute top-1/2 -translate-y-1/2 z-20 w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center bg-white/60 hover:bg-white/90 backdrop-blur-md border border-white/70 shadow-lg text-ink transition-all duration-300 active:scale-90 disabled:opacity-0 disabled:pointer-events-none";
+            const navBtn = "absolute top-1/2 -translate-y-1/2 z-20 w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center bg-white/60 hover:bg-white/90 backdrop-blur-md border border-white/70 shadow-lg text-ink transition-all duration-300 active:scale-90 disabled:bg-slate-100 disabled:text-slate-300 disabled:cursor-not-allowed";
 
             return (
                 <div className="absolute inset-0 select-none">
@@ -714,7 +720,7 @@ html, body { overflow-x: clip; }
                                         key={i}
                                         onClick={() => go(i)}
                                         aria-label={`Go to photo ${i + 1}`}
-                                        className={`h-1.5 rounded-full transition-all duration-300 ${i === index ? 'bg-amber w-6 md:w-7 shadow' : 'bg-slate-300 w-1.5 hover:bg-slate-400'}`}
+                                        className={`h-1.5 rounded-full transition-colors duration-300 ${i === index ? 'bg-amber w-6 md:w-7 shadow' : 'bg-slate-300 w-1.5 hover:bg-slate-400'}`}
                                     />
                                 ))}
                             </div>
@@ -740,7 +746,7 @@ html, body { overflow-x: clip; }
             return (
                 <div className="bg-white rounded-[2.5rem] md:rounded-[3.5rem] overflow-hidden shadow-2xl border border-white flex flex-col group transition-all hover:shadow-blue-200/40 relative">
                     {/* Media Section */}
-                    <div className="relative card-media bg-[#fcfcfc] overflow-hidden">
+                    <div className="relative card-media bg-media overflow-hidden">
                         <Gallery images={car.images} alt={car.name} disabled={car.status === 'Sold'} />
 
                         {/* Start Engine UX Callout */}
