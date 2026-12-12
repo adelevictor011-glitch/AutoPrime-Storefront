@@ -107,3 +107,13 @@ test('List it writes every Sheet1 column (a stray comment once dropped DESCRIPTI
   for (const k of ['ID', 'NAME', 'PRICE', 'CATEGORY', 'POWER', 'BODY TYPE', 'STATUS', 'IMAGE', 'DESCRIPTION', 'DATE IN', 'MILEAGE', 'LOCATION']) assert.ok(row && row[k], `missing ${k}`);
   assert.match(row.IMAGE, /carsbyyouni\/15\/post,/); // branded post first
 });
+
+test('car text from adverts cannot close the page script tags', () => {
+  const B = require('../build');
+  const evil = { name: 'Camry</script><script>alert(1)</script>', description: '</script><img src=x onerror=alert(1)>', category: 'Used', power: 'Fuel', body: 'Sedan', basePrice: 10000, images: ['https://res.cloudinary.com/demo/image/upload/a.jpg'], status: 'Available' };
+  const seed = B.renderSeed([evil], 1500);
+  assert.equal(seed.match(/<\/script>/g).length, 1); // only the real closing tag
+  assert.deepEqual(JSON.parse(seed.slice(seed.indexOf('=') + 1, seed.indexOf(';window.__INITIAL_RATE__')))[0].name, evil.name);
+  const page = B.renderCarPage(evil, 'camry', 1500);
+  assert.ok(!/<\/script><script>alert/.test(page) && !/<\/script><img/.test(page));
+});
