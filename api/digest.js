@@ -18,6 +18,15 @@ Scoring for a Nigerian buyer (be strict, most adverts are average):
 - Affluent buyers: 2018 or newer, low mileage, tokunbo or new, top trim and features.
 - Red flags lower the score hard: accident, flood, repainted, engine/gear issue, "as is", missing year or price, price far below market (likely scam).`;
 
+// Read one car on the spot (Approve tapped before the evening pick has read it).
+async function readOne(it) {
+  const r = await gemini(SYSTEM, JSON.stringify([{ id: it.id, photos: it.photos.length, text: String(it.text || '').slice(0, 1500) }]));
+  const s = (Array.isArray(r) ? r : Array.isArray(r?.items) ? r.items : Object.values(r || {}).find(Array.isArray) || [r])[0];
+  if (!s?.name) throw new Error(`couldn't read car #${it.id}`);
+  const naira = parseNaira(s.price);
+  return { ...s, naira, segment: segment(naira, s.is_new) };
+}
+
 async function runDigest() {
   const { items } = await sheet('pending');
   if (!items.length) return { scanned: 0, sent: 0 };
@@ -65,3 +74,4 @@ module.exports = async (req, res) => {
   catch (e) { await say('Daily pick failed: ' + esc(e.message)).catch(() => {}); res.status(500).json({ error: e.message }); }
 };
 module.exports.runDigest = runDigest;
+module.exports.readOne = readOne;

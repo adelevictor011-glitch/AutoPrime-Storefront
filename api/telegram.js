@@ -1,10 +1,10 @@
 // Telegram webhook for the car-scout bot.
 // Forward car posts here → they wait in the Inbox tab → daily pick → Approve → selling price → listed on the site.
 const { renderUrl, warm, tagFor, bandLabel, PAINT_PALETTE, sendPhotoSafe, env, FOLDER, parseNaira, tg, say, tgFileDataUri, sheet, gemini, cloudUpload, publicIdFromUrl, cloudDelete, rebuild, esc, fmtN, okSecret } = require('./_lib');
-const { runDigest } = require('./digest');
+const { runDigest, readOne } = require('./digest');
 const { runRoundup } = require('./roundup');
 
-const HELP = `Forward car posts to me (photos + details). I keep them in the Inbox tab.
+const HELP = `Forward car posts to me (photos + details). I reply with the car's number and an ✅ Approve button.
 Every evening I send you the best picks for average and affluent buyers.
 Tap ✅ Approve and I walk you through it: condition, fuel, body type, then your selling price.
 I polish the photos, write the caption from the photo and your answers, and show you a preview to list, redo or cancel.
@@ -128,7 +128,9 @@ async function collect(m, react) {
   const photo = m.photo ? m.photo[m.photo.length - 1].file_id : '';
   if (!photo && !text) return;
   const r = await sheet('collect', { group: m.media_group_id || '', file_id: photo, text });
-  if (r.created && react) await tg('setMessageReaction', { chat_id: m.chat.id, message_id: m.message_id, reaction: [{ type: 'emoji', emoji: '👀' }] }).catch(() => {});
+  // In your own chat: a receipt with the car's number and an Approve button, so you never need the Sheet.
+  if (r.created && react) await tg('sendMessage', { chat_id: m.chat.id, reply_to_message_id: m.message_id, text: `Got it, this is car #${r.id}.`,
+    reply_markup: { inline_keyboard: [[{ text: `✅ Approve #${r.id}`, callback_data: 'a:' + r.id }]] } }).catch(() => {});
 }
 
 async function onMessage(m) {
@@ -150,8 +152,14 @@ async function startSteps(id) {
   const c = await getItem(id);
   if (!c) return say(`I can't find #${id} in the Inbox.`);
   if (c.status === 'listed') return say(`#${id} is already listed.`);
-  if (!c.data?.name) return say(`I haven't read #${id} yet. Send /digest first, then /approve ${id} again.`);
-  return stepMessage(id, c.data, 0);
+  if (!c.photos.length) return say(`#${id} has no photos yet. Send the photos, then tap Approve again.`);
+  let d = c.data;
+  if (!d?.name) {
+    d = await readOne(c).catch(() => null);
+    if (!d) return say(`I couldn't read #${id} just now. Try again in a minute, or send /digest.`);
+    await saveData(id, d, 'sent');
+  }
+  return stepMessage(id, d, 0);
 }
 
 async function onButton(q) {

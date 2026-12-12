@@ -107,3 +107,33 @@ test('List it writes every Sheet1 column (a stray comment once dropped DESCRIPTI
   for (const k of ['ID', 'NAME', 'PRICE', 'CATEGORY', 'POWER', 'BODY TYPE', 'STATUS', 'IMAGE', 'DESCRIPTION', 'DATE IN', 'MILEAGE', 'LOCATION']) assert.ok(row && row[k], `missing ${k}`);
   assert.match(row.IMAGE, /carsbyyouni\/15\/post,/); // branded post first
 });
+
+test('phone flow: forwarding a car gets a numbered receipt with Approve; Approve reads an unread car on the spot', async () => {
+  const saved = global.fetch;
+  const sent = [], sets = [];
+  const item = { id: 21, text: 'Toyota Corolla 2015, 9.5m, Lagos', photos: ['F1'], status: 'collecting', data: null };
+  global.fetch = async (url, o) => {
+    const b = JSON.parse(o?.body || '{}');
+    if (url === process.env.SHEET_SCRIPT_URL) {
+      if (b.action === 'set') sets.push(...b.items);
+      return { ok: true, json: async () => (b.action === 'collect' ? { id: 21, created: true } : b.action === 'get' ? { item } : { ok: true }) };
+    }
+    if (String(url).includes('generativelanguage')) return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify([{ id: 21, name: '2015 Toyota Corolla', price: '9.5m', is_new: false, category: 'Foreign Used', power: 'Fuel', body: 'Sedan', location: 'Lagos', score: 70 }]) }] } }] }) };
+    sent.push(b); return { ok: true, json: async () => ({ ok: true, result: {} }) };
+  };
+  const res = { status() { return this; }, json() {}, send() {}, end() {} };
+  const hdr = { 'x-telegram-bot-api-secret-token': process.env.CRON_SECRET };
+  const owner = { id: Number(process.env.OWNER_CHAT_ID), type: 'private' };
+  try {
+    const h = require('../api/telegram.js');
+    await h({ method: 'POST', headers: hdr, body: { message: { chat: owner, from: owner, message_id: 5, photo: [{ file_id: 'F1' }], caption: 'Toyota Corolla 2015, 9.5m' } } }, res);
+    const receipt = sent.find((m) => /Got it, this is car #21/.test(m.text || ''));
+    assert.ok(receipt, 'no receipt');
+    assert.equal(receipt.reply_markup.inline_keyboard[0][0].callback_data, 'a:21');
+    sent.length = 0;
+    await h({ method: 'POST', headers: hdr, body: { callback_query: { id: 'q', from: owner, data: 'a:21', message: { chat: owner, message_id: 6 } } } }, res);
+  } finally { global.fetch = saved; }
+  assert.equal(sets[0]?.data?.name, '2015 Toyota Corolla'); // read and saved
+  assert.equal(sets[0]?.data?.naira, 9.5e6);
+  assert.ok(sent.some((m) => /condition|Condition/.test(m.text || m.caption || '')), 'steps did not start');
+});
