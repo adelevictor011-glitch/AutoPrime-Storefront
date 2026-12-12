@@ -106,3 +106,26 @@ With `PHOTOS = drive`, the sheet copies each polished photo into *Drive → Cars
 - `/digest` = run the pick now. `/roundup` = send today's carousel now. `/start` = help.
 - After Approve, **reply to the bot's question** with the price. A normal message won't be read as a price.
 - To sell: set STATUS to `Sold`. Setting it back to `Available` clears DATE SOLD.
+
+## Sales agents (/agent)
+
+People apply at `autoprimecars.vercel.app/agent` (there's also a link in the site footer). You get a Telegram message with **Approve / Reject**.
+Approving creates their agent code (e.g. `TUNDE34`) and a 6-digit PIN, and gives you a WhatsApp link to send them their login.
+Only a hash of the PIN is stored; you see the PIN once.
+
+What agents can do after signing in:
+- **Cars:** every car for sale (selling price only, never cost) with Share, Copy link and the branded post. Their links carry `?ref=CODE`;
+  a buyer who arrives that way has `(Ref: CODE)` added to their WhatsApp enquiry for 30 days (the first agent's code is kept).
+- **Buyers:** add a buyer (only with the buyer's consent), and move them New → Contacted → Inspection booked, or Lost. Only you mark Sold.
+- **Add car:** photos (shrunk on the phone, uploaded to their own Cloudinary folder) and details. It lands in your Telegram with an Approve button.
+- **Earnings:** commissions owed and paid.
+Limits: 30 buyers and 20 cars per agent per day. 5 wrong PINs lock the account for an hour.
+
+Your commands in the bot:
+- `/agents` lists agents, status and what you owe them. `/pause CODE` signs one out at once, `/resume CODE` lets them back, `/resetpin CODE` issues a new PIN.
+- `/sold 15 TUNDE34 250k` marks car #15 Sold, and records commission: 15% of net margin to the buyer agent (the code you give),
+  10% to the agent who sent the car in (found automatically), 25% if one agent did both, at least ₦100k each on deals netting ₦1m+.
+  Net margin = PROFIT (NAIRA) in Costs minus the extra costs you type (250k here).
+- `/paid TUNDE34` marks everything owed to that agent as paid (or `/paid 3` for one commission).
+
+New private tabs, created by the script on first use: **Agents, Leads, Commissions, Activity**. Don't publish them.

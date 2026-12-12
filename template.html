@@ -326,6 +326,7 @@ ol,ul{list-style:none;margin:0;padding:0}
 .hover\:bg-white:hover{background-color:#fff;}
 .hover\:text-slate-600:hover{color:rgb(var(--n500));}
 .inline-block{display:inline-block;}
+.underline{text-decoration-line:underline;}
 .max-w-4xl{max-width:56rem;}.max-w-7xl{max-width:80rem;}
 .mb-3{margin-bottom:.75rem;}
 .opacity-\[0\.03\]{opacity:.03;}
@@ -500,6 +501,7 @@ html, body { overflow-x: clip; }
     </noscript>
 
     <!--YC:INITIAL-->
+    <script><!--YC:REF--></script>
     <script type="text/babel">
                 const { useState, useEffect, useMemo, useCallback, useRef } = React;
 
@@ -513,6 +515,7 @@ html, body { overflow-x: clip; }
         // WhatsApp when the site was built with WHATSAPP_NUMBER set, otherwise email.
         const WA = window.__WA__ || '';
         const contact = (subject, body) => {
+            if (window.__REF__) body += `\n(Ref: ${window.__REF__})`; // came in through an agent's link
             window.location.href = WA ? `https://wa.me/${WA}?text=${encodeURIComponent(body)}`
                 : `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
         };
@@ -1096,6 +1099,7 @@ html, body { overflow-x: clip; }
                             Cars by Youni • Vehicle Sourcing & Nationwide Delivery • DMS v5.1.0
                         </p>
                         <p className="text-slate-500 text-[11px] font-bold uppercase tracking-[0.3em] md:tracking-[0.4em]">A division of Made by Youni Ltd • RC 9411546 • Live inventory · Nationwide delivery active</p>
+                        <p className="mt-4"><a href="/agent" className="text-ink text-[11px] font-black uppercase tracking-[0.3em] underline">Sell cars with us: become an agent</a></p>
                     </footer>
                 </div>
             );

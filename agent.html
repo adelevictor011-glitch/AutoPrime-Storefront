@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agents | Cars by Youni</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d0d0f">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,900&family=DM+Sans:wght@400;500;700;800&display=swap">
+<style>
+:root{--ink:#0d0d0f;--amber:#f5a623;--paper:#f6f5f2;--line:#e7e4de;--muted:#5f6670;--ok:#1f8a4c;--bad:#c62828}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:15px/1.5 'DM Sans',system-ui,sans-serif;padding-bottom:84px}
+h1,h2{font-family:'Fraunces',serif;font-style:italic;font-weight:900;line-height:1.1;margin:0 0 6px}
+h1{font-size:28px}h2{font-size:22px}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:14px 18px;background:rgba(246,245,242,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:18px}.brand b{color:var(--amber)}
+.top .sp{flex:1}.link{background:none;border:0;color:var(--muted);font:700 13px 'DM Sans';text-decoration:underline;cursor:pointer;padding:6px}
+main{max-width:640px;margin:0 auto;padding:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.muted{color:var(--muted)}.small{font-size:13px}.kicker{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+label{display:block;font-weight:700;font-size:13px;margin:12px 0 6px}
+input,textarea,select{width:100%;font:16px 'DM Sans';padding:12px 14px;border:1px solid #cfcac2;border-radius:12px;background:#fff;color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid rgba(245,166,35,.45);outline-offset:1px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:14px;padding:14px 18px;font:800 13px 'DM Sans';letter-spacing:.08em;text-transform:uppercase;cursor:pointer;background:var(--ink);color:#fff;text-decoration:none}
+.btn.full{width:100%}.btn.amber{background:var(--amber);color:var(--ink)}.btn.ghost{background:#fff;color:var(--ink);border:1px solid #cfcac2}
+.btn.sm{padding:10px 12px;font-size:11px;border-radius:11px}
+.btn[disabled]{opacity:.55;cursor:wait}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:14px}.check input{width:22px;height:22px;flex:none;margin-top:1px}
+.msg{margin-top:12px;font-weight:700;font-size:14px}.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+.seg{display:flex;background:#ebe8e2;border-radius:14px;padding:4px;margin-bottom:14px}.seg button{flex:1;border:0;background:none;padding:11px;border-radius:11px;font:800 13px 'DM Sans';color:var(--muted);cursor:pointer}.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}.stat b{display:block;font-family:'Fraunces',serif;font-style:italic;font-size:26px}
+.car{display:flex;gap:12px}.car img{width:96px;height:120px;object-fit:cover;border-radius:12px;background:#eee;flex:none}.car .info{flex:1;min-width:0}.car .name{font-weight:800;line-height:1.25}.price{font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:19px;margin:2px 0}
+.chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;background:#ebe8e2}
+.chip.New{background:#e8eef8}.chip.Contacted{background:#fff1d6}.chip.Inspection{background:#e1f3e8}.chip.Sold{background:var(--ok);color:#fff}.chip.Lost{background:#f6dede}.chip.owed{background:#fff1d6}.chip.paid{background:#e1f3e8}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:#fff;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabs button{flex:1;border:0;background:none;padding:8px 2px;border-radius:12px;font:800 11px 'DM Sans';color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+.tabs button.on{color:var(--ink);background:#f3f1ec}.tabs svg{width:22px;height:22px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.thumbs img{width:72px;height:72px;object-fit:cover;border-radius:10px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header class="top">
+  <svg viewBox="0 0 120 120" width="30" height="30" aria-hidden="true"><rect x="4" y="4" width="112" height="112" rx="24" fill="#0d0d0f"/><path d="M40 20 L46 42 A14 14 0 0 0 74 42 L80 20" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M47 69 C47 62,54 62,60 69 C66 76,73 76,73 69 C73 62,66 62,60 69 C54 76,47 76,47 69 Z" stroke="#f5a623" stroke-width="7" fill="none"/><path d="M60 82 V99" stroke="#fff" stroke-width="10" stroke-linecap="round"/></svg>
+  <span class="brand">Cars by <b>Youni</b> <span class="kicker" style="margin-left:4px">Agents</span></span>
+  <span class="sp"></span>
+  <button class="link hidden" id="signout">Sign out</button>
+</header>
+
+<main>
+  <p id="loading" class="muted">Loading…</p>
+
+  <!-- signed out: sign in or apply -->
+  <section id="auth" class="hidden">
+    <h1>Sell cars with us</h1>
+    <p class="muted">Share our checked cars, bring buyers, find good cars, and earn a share of every sale you help close.</p>
+    <div class="seg" role="tablist"><button class="on" data-auth="login">Sign in</button><button data-auth="apply">Apply</button></div>
+    <form id="login" class="card">
+      <label for="l-code">Agent code</label><input id="l-code" autocomplete="username" autocapitalize="characters" placeholder="e.g. TUNDE47" required>
+      <label for="l-pin">6-digit PIN</label><input id="l-pin" type="password" inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="current-password" required>
+      <p></p><button class="btn full">Sign in</button><p class="msg" role="status"></p>
+    </form>
+    <form id="apply" class="card hidden">
+      <label for="a-name">Full name</label><input id="a-name" autocomplete="name" required maxlength="60">
+      <label for="a-phone">WhatsApp number</label><input id="a-phone" type="tel" autocomplete="tel" placeholder="0803 000 0000" required>
+      <label for="a-area">Where you work from</label><input id="a-area" placeholder="e.g. Lekki, Lagos" maxlength="60">
+      <label for="a-about">Tell us about your car sales experience</label><textarea id="a-about" maxlength="500" placeholder="Car groups you're in, cars you've sold, who you know…"></textarea>
+      <input id="a-web" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="small muted">We'll review your application and send your agent code and PIN on WhatsApp.</p>
+      <button class="btn full amber">Apply</button><p class="msg" role="status"></p>
+    </form>
+  </section>
+
+  <!-- signed in -->
+  <section id="v-home" class="view hidden">
+    <p class="kicker">Welcome back</p><h1 id="hi"></h1>
+    <div class="stats" id="stats"></div>
+    <div class="card" style="margin-top:14px">
+      <p class="kicker">How you earn</p>
+      <p id="rates" class="small" style="margin:6px 0 0"></p>
+    </div>
+  </section>
+
+  <section id="v-cars" class="view hidden">
+    <h2>Cars to sell</h2>
+    <p class="small muted">Share any car. Buyers who come through your link are tagged with your code for 30 days.</p>
+    <div id="cars"></div>
+  </section>
+
+  <section id="v-buyers" class="view hidden">
+    <h2>Your buyers</h2>
+    <form id="lead" class="card">
+      <label for="b-name">Buyer's name</label><input id="b-name" required maxlength="60">
+      <label for="b-phone">Buyer's phone</label><input id="b-phone" type="tel" required>
+      <label for="b-car">Car they want</label><input id="b-car" list="carnames" maxlength="80" placeholder="Pick a car or type what they want">
+      <datalist id="carnames"></datalist>
+      <label for="b-note">Note (budget, timing…)</label><input id="b-note" maxlength="300">
+      <p></p><label class="check"><input type="checkbox" id="b-consent"> The buyer agreed to be contacted by Cars by Youni.</label>
+      <p></p><button class="btn full">Add buyer</button><p class="msg" role="status"></p>
+    </form>
+    <div id="leads"></div>
+  </section>
+
+  <section id="v-add" class="view hidden">
+    <h2>Submit a car</h2>
+    <p class="small muted">Found a good car? Send it in. If we list and sell it, you earn the finder's share.</p>
+    <form id="car" class="card">
+      <label for="c-photos">Photos (up to 10)</label><input id="c-photos" type="file" accept="image/*" multiple required>
+      <div class="thumbs" id="thumbs"></div>
+      <label for="c-text">Details</label><textarea id="c-text" required maxlength="1500" placeholder="Make, model, year, mileage, condition, location, seller's asking price"></textarea>
+      <p></p><button class="btn full amber">Send car</button><p class="msg" role="status"></p>
+    </form>
+  </section>
+
+  <section id="v-earn" class="view hidden">
+    <h2>Earnings</h2>
+    <div class="stats" id="earn-stats"></div>
+    <div id="coms" style="margin-top:14px"></div>
+  </section>
+</main>
+
+<nav class="tabs hidden" id="tabs" aria-label="Agent menu">
+  <button data-view="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v10H3z"/></svg>Home</button>
+  <button data-view="cars"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13l2-6h14l2 6v5H3z"/><circle cx="7" cy="17" r="1.5"/><circle cx="17" cy="17" r="1.5"/></svg>Cars</button>
+  <button data-view="buyers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11h6M20 8v6"/></svg>Buyers</button>
+  <button data-view="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l2-3h4l2 3"/></svg>Add car</button>
+  <button data-view="earn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/></svg>Earnings</button>
+</nav>
+
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var naira = function (n) { return '₦' + Math.round(n || 0).toLocaleString('en-NG'); };
+  var state = { me: null, cars: null };
+  // build DOM from data with textContent only (car text comes from adverts)
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) { if (k === 'text') n.textContent = attrs[k]; else if (k === 'on') n.addEventListener('click', attrs[k]); else n.setAttribute(k, attrs[k]); });
+    (kids || []).forEach(function (c) { if (c) n.appendChild(c); });
+    return n;
+  }
+  function api(a, body) {
+    return fetch('/api/agent?a=' + a, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' } : { credentials: 'same-origin' })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.error || 'Something went wrong.'); e.status = r.status; throw e; } return d; }); });
+  }
+  function say(form, text, ok) { var m = form.querySelector('.msg'); m.textContent = text; m.className = 'msg ' + (ok ? 'ok' : 'err'); }
+  function busy(form, on) { var b = form.querySelector('button'); b.disabled = on; }
+
+  // ---- signed out ----
+  document.querySelectorAll('[data-auth]').forEach(function (b) {
+    b.onclick = function () {
+      document.querySelectorAll('[data-auth]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      $('#login').classList.toggle('hidden', b.dataset.auth !== 'login');
+      $('#apply').classList.toggle('hidden', b.dataset.auth !== 'apply');
+    };
+  });
+  $('#login').onsubmit = function (e) {
+    e.preventDefault(); var f = e.target; busy(f, true);
+    api('login', { code: $('#l-code').value, pin: $('#l-pin').value }).then(start).catch(function (err) { say(f, err.message); }).then(function () { busy(f, false); });
+  };
+  $('#apply').onsubmit = function (e) {
+    e.preventDefault(); var f = e.target; busy(f, true);
+    api('apply', { name: $('#a-name').value, phone: $('#a-phone').value, area: $('#a-area').value, about: $('#a-about').value, website: $('#a-web').value })
+      .then(function () { f.reset(); say(f, 'Thanks! Your application is in. We will message you on WhatsApp.', true); })
+      .catch(function (err) { say(f, err.message); }).then(function () { busy(f, false); });
+  };
+  $('#signout').onclick = function () { api('logout', {}).then(function () { location.reload(); }); };
+
+  // ---- signed in ----
+  function show(view) {
+    document.querySelectorAll('.view').forEach(function (v) { v.classList.toggle('hidden', v.id !== 'v-' + view); });
+    document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.view === view); });
+    window.scrollTo(0, 0);
+    ({ home: loadHome, cars: loadCars, buyers: loadLeads, earn: loadEarn })[view] && ({ home: loadHome, cars: loadCars, buyers: loadLeads, earn: loadEarn })[view]();
+  }
+  document.querySelectorAll('#tabs button').forEach(function (b) { b.onclick = function () { show(b.dataset.view); }; });
+
+  function stat(label, value) { return el('div', { 'class': 'stat' }, [el('span', { 'class': 'kicker', text: label }), el('b', { text: String(value) })]); }
+  function loadHome() {
+    return api('me').then(function (m) {
+      state.me = m;
+      $('#hi').textContent = m.name + ' · ' + m.code;
+      var s = $('#stats'); s.textContent = '';
+      [stat('Buyers added', m.leads.total), stat('Inspections', m.leads.inspections), stat('Cars sent in', m.cars.submitted), stat('Cars listed', m.cars.listed),
+        stat('Owed to you', naira(m.commission.owed)), stat('Paid to you', naira(m.commission.paid))].forEach(function (x) { s.appendChild(x); });
+      $('#rates').textContent = 'Bring the buyer: ' + Math.round(m.rates.buyer * 100) + '% of our net margin. Find the car: ' + Math.round(m.rates.finder * 100) +
+        '%. Both: ' + Math.round((m.rates.buyer + m.rates.finder) * 100) + '%. At least ' + naira(m.rates.min) + ' per agent on deals that net ₦1m or more. Paid after the buyer has paid in full and taken the car.';
+    });
+  }
+
+  function share(c) {
+    if (navigator.share) return navigator.share({ title: c.name, text: c.caption }).catch(function () {});
+    location.href = 'https://wa.me/?text=' + encodeURIComponent(c.caption);
+  }
+  function copy(text, btn) {
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy link'; }, 1500); })
+      .catch(function () { prompt('Copy your link:', text); });
+  }
+  function loadCars() {
+    var box = $('#cars');
+    if (!state.cars) box.textContent = 'Loading cars…';
+    return api('cars').then(function (d) {
+      state.cars = d.cars; box.textContent = '';
+      var dl = $('#carnames'); dl.textContent = '';
+      d.cars.forEach(function (c) { dl.appendChild(el('option', { value: c.name })); });
+      if (!d.cars.length) box.appendChild(el('p', { 'class': 'muted', text: 'No cars for sale right now. Check back soon.' }));
+      d.cars.forEach(function (c) {
+        var cp = el('button', { 'class': 'btn ghost sm', text: 'Copy link' }); cp.onclick = function () { copy(c.link, cp); };
+        box.appendChild(el('div', { 'class': 'card car' }, [
+          c.image ? el('img', { src: c.image, alt: c.name, loading: 'lazy' }) : null,
+          el('div', { 'class': 'info' }, [
+            el('div', { 'class': 'name', text: c.name }), el('div', { 'class': 'price', text: c.price }), el('div', { 'class': 'small muted', text: c.facts }),
+            el('div', { 'class': 'row', style: 'margin-top:10px' }, [
+              el('button', { 'class': 'btn amber sm', text: 'Share', on: function () { share(c); } }), cp,
+              c.post ? el('a', { 'class': 'btn ghost sm', href: c.post, target: '_blank', rel: 'noopener', text: 'Post image' }) : null,
+            ]),
+          ]),
+        ]));
+      });
+    }).catch(function (e) { box.textContent = e.message; });
+  }
+
+  function loadLeads() {
+    if (!state.cars) loadCars();
+    var box = $('#leads');
+    return api('leads').then(function (d) {
+      box.textContent = '';
+      if (!d.leads.length) box.appendChild(el('p', { 'class': 'muted small', text: 'Buyers you add show here, with their progress.' }));
+      d.leads.forEach(function (l) {
+        var moves = el('div', { 'class': 'row', style: 'margin-top:10px' }, l.next.map(function (s) {
+          return el('button', { 'class': 'btn ghost sm', text: s === 'Lost' ? 'Mark lost' : s, on: function () {
+            api('leadstatus', { id: l.id, status: s }).then(loadLeads).catch(function (e) { alert(e.message); });
+          } });
+        }));
+        box.appendChild(el('div', { 'class': 'card' }, [
+          el('div', { 'class': 'row', style: 'justify-content:space-between;align-items:center' }, [el('b', { text: l.buyer }), el('span', { 'class': 'chip ' + String(l.status).split(' ')[0], text: l.status })]),
+          el('div', { 'class': 'small muted', text: '+' + l.phone + (l.car ? ' · ' + l.car : '') }),
+          l.note ? el('div', { 'class': 'small', text: l.note }) : null,
+          l.next.length ? moves : null,
+        ]));
+      });
+    }).catch(function (e) { box.textContent = e.message; });
+  }
+  $('#lead').onsubmit = function (e) {
+    e.preventDefault(); var f = e.target; busy(f, true);
+    api('lead', { buyer: $('#b-name').value, phone: $('#b-phone').value, car: $('#b-car').value, note: $('#b-note').value, consent: $('#b-consent').checked })
+      .then(function () { f.reset(); say(f, 'Buyer added. We have been told.', true); loadLeads(); })
+      .catch(function (err) { say(f, err.message); }).then(function () { busy(f, false); });
+  };
+
+  // ---- submit a car: shrink photos on the phone, upload straight to Cloudinary, then send the links ----
+  function shrink(file) {
+    return new Promise(function (ok, no) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        var s = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        c.toBlob(function (b) { b ? ok(b) : no(new Error('Could not read a photo.')); }, 'image/jpeg', 0.82);
+      };
+      img.onerror = function () { no(new Error('One photo could not be opened. Try JPG or PNG.')); };
+      img.src = url;
+    });
+  }
+  $('#c-photos').onchange = function () {
+    var t = $('#thumbs'); t.textContent = '';
+    Array.prototype.slice.call(this.files, 0, 10).forEach(function (f) { t.appendChild(el('img', { src: URL.createObjectURL(f), alt: '' })); });
+  };
+  $('#car').onsubmit = function (e) {
+    e.preventDefault(); var f = e.target, files = Array.prototype.slice.call($('#c-photos').files, 0, 10);
+    if (!files.length) return say(f, 'Add at least one photo.');
+    busy(f, true); say(f, 'Uploading photos…', true);
+    api('sign').then(function (s) {
+      return Promise.all(files.map(function (file) {
+        return shrink(file).then(function (blob) {
+          var fd = new FormData();
+          fd.append('file', blob, 'car.jpg'); fd.append('api_key', s.apiKey); fd.append('timestamp', s.timestamp); fd.append('folder', s.folder); fd.append('signature', s.signature);
+          return fetch('https://api.cloudinary.com/v1_1/' + s.cloud + '/image/upload', { method: 'POST', body: fd }).then(function (r) { return r.json(); })
+            .then(function (d) { if (!d.secure_url) throw new Error('A photo failed to upload. Please try again.'); return d.secure_url; });
+        });
+      }));
+    }).then(function (urls) { return api('car', { text: $('#c-text').value, photos: urls }); })
+      .then(function (d) { f.reset(); $('#thumbs').textContent = ''; say(f, 'Sent! It is car #' + d.id + '. We will review it.', true); })
+      .catch(function (err) { say(f, err.message); }).then(function () { busy(f, false); });
+  };
+
+  function loadEarn() {
+    return Promise.all([api('commissions'), state.me ? Promise.resolve(state.me) : api('me')]).then(function (r) {
+      var d = r[0], m = r[1], s = $('#earn-stats'), box = $('#coms');
+      s.textContent = ''; s.appendChild(stat('Owed to you', naira(m.commission.owed))); s.appendChild(stat('Paid to you', naira(m.commission.paid)));
+      box.textContent = '';
+      if (!d.commissions.length) box.appendChild(el('p', { 'class': 'muted small', text: 'Commissions show here once a car you helped with is sold.' }));
+      d.commissions.forEach(function (c) {
+        box.appendChild(el('div', { 'class': 'card' }, [
+          el('div', { 'class': 'row', style: 'justify-content:space-between;align-items:center' }, [el('b', { text: naira(c.amount) }), el('span', { 'class': 'chip ' + c.status, text: c.status === 'paid' ? 'Paid ' + c.paid : 'Owed' })]),
+          el('div', { 'class': 'small muted', text: c.car + ' · ' + (c.role === 'buyer' ? 'you brought the buyer' : 'you found the car') + ' · ' + c.date }),
+        ]));
+      });
+    }).catch(function (e) { $('#coms').textContent = e.message; });
+  }
+
+  function start() {
+    $('#loading').classList.add('hidden'); $('#auth').classList.add('hidden');
+    $('#tabs').classList.remove('hidden'); $('#signout').classList.remove('hidden');
+    show('home');
+  }
+  api('me').then(function (m) { state.me = m; start(); }).catch(function () {
+    $('#loading').classList.add('hidden'); $('#auth').classList.remove('hidden');
+  });
+})();
+</script>
+</body>
+</html>

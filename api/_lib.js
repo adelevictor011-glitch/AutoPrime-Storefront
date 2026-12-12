@@ -34,6 +34,11 @@ async function tg(method, body) {
 const say = (text, extra = {}) => tg('sendMessage', { chat_id: env('OWNER_CHAT_ID'), text, parse_mode: 'HTML', ...extra });
 
 async function tgFileDataUri(fileId) {
+  if (/^https:\/\/res\.cloudinary\.com\//.test(fileId)) { // photos agents uploaded from the /agent page
+    const r = await fetch(fileId);
+    if (!r.ok) throw new Error('photo ' + r.status);
+    return 'data:image/jpeg;base64,' + Buffer.from(await r.arrayBuffer()).toString('base64');
+  }
   const f = await tg('getFile', { file_id: fileId });
   const r = await fetch(`https://api.telegram.org/file/bot${env('TELEGRAM_BOT_TOKEN')}/${f.file_path}`);
   if (!r.ok) throw new Error('telegram file ' + r.status);

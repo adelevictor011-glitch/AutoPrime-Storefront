@@ -15,7 +15,7 @@ const SITE = "https://autoprimecars.vercel.app";
 const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT0qeDSTiJkeT9UkU0XvKaoSRpjT6wxCDNeRaiXonPBvpUUo176DlEIxk_qYBDF_2v5Qu4XLim5w3ia/pub?gid=0&single=true&output=csv";
 const WHATSAPP = "2349122503132";
 const OUT_DIR = path.join(__dirname, 'dist');
-const STATIC_FILES = ['robots.txt', 'og-image.png', 'favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
+const STATIC_FILES = ['agent.html', 'robots.txt', 'og-image.png', 'favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
 
 // ---- helpers (mirror the client parser exactly) ----
 const cleanImg = (url) => {
@@ -70,6 +70,8 @@ function assignSlugs(cars) {
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
   .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // JSON inside <script>: escape "<" so a car name or description containing "</script>" can't end the tag (adverts are untrusted).
+// Agent links (?ref=TUNDE47): the first agent's code is kept 30 days on the buyer's phone and added to their WhatsApp/email enquiry.
+const REF_SCRIPT = "(function(){try{var k='yc_ref',d=2592e6,n=Date.now(),m=location.search.match(/[?&]ref=([A-Za-z]{1,6}\\d{2})(?:&|$)/),s=JSON.parse(localStorage.getItem(k)||'null');if(m&&!(s&&s.t>n-d)){s={c:m[1].toUpperCase(),t:n};localStorage.setItem(k,JSON.stringify(s))}window.__REF__=s&&s.t>n-d?s.c:''}catch(e){window.__REF__=''}})();";
 const scriptJson = (v, ...a) => JSON.stringify(v, ...a).replace(/</g, '\\u003c');
 const FALLBACK_IMG = `${SITE}/og-image.png`;
 // "Price on request" when there is no real price (fixes ₦0 listings)
@@ -255,6 +257,10 @@ h1{font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:30px
   </div>
 </main>
 <div class="foot">Cars by Youni &middot; a division of Made by Youni Ltd &middot; RC 9411546</div>
+<script>${REF_SCRIPT}
+if (window.__REF__) document.querySelectorAll('a[href^="https://wa.me/"],a[href^="mailto:"]').forEach(function (a) {
+  a.href = a.href.replace(/([?&](?:text|body)=)([^&]*)/, function (m, k, v) { return k + v + encodeURIComponent('\\n(Ref: ' + window.__REF__ + ')'); });
+});</script>
 </body>
 </html>`;
 }
@@ -394,7 +400,8 @@ async function main() {
   const html = precompile(template)
     .replace('<!--YC:ITEMLIST-->', ok ? renderItemList(cars, rate, slugs) : '')
     .replace('<!--YC:INITIAL-->', ok ? renderSeed(cars, rate) : '')
-    .replace('<!--YC:CARDS-->', ok ? renderCards(cars, rate, slugs) : '');
+    .replace('<!--YC:CARDS-->', ok ? renderCards(cars, rate, slugs) : '')
+    .replace('<!--YC:REF-->', () => REF_SCRIPT);
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
   fs.writeFileSync(path.join(OUT_DIR, 'index.html'), vendorReact(html));
@@ -430,5 +437,5 @@ async function main() {
   console.log('[build] wrote dist/index.html' + (ok ? '' : ' (runtime fallback)'));
 }
 
-module.exports = { SITE, SHEET_CSV_URL, getCsv, dateKey, renderWeekPage, parseSheet, cleanImg, slugify, assignSlugs, renderCards, renderItemList, renderSeed, renderCarPage, renderSitemap };
+module.exports = { SITE, SHEET_CSV_URL, getCsv, dateKey, renderWeekPage, parseSheet, cleanImg, slugify, assignSlugs, priceLabel, carFacts, sized, renderCards, renderItemList, renderSeed, renderCarPage, renderSitemap };
 if (require.main === module) main();

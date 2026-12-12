@@ -3,6 +3,7 @@
 const { renderUrl, warm, tagFor, bandLabel, PAINT_PALETTE, sendPhotoSafe, env, FOLDER, parseNaira, tg, say, tgFileDataUri, sheet, gemini, cloudUpload, publicIdFromUrl, cloudDelete, rebuild, esc, fmtN, okSecret } = require('./_lib');
 const { runDigest, readOne } = require('./digest');
 const { getCsv } = require('../build');
+const agentAdmin = require('./_agentadmin');
 const { runRoundup } = require('./roundup');
 
 const HELP = `Forward car posts to me (photos + details). I reply with the car's number and an ✅ Approve button.
@@ -11,6 +12,8 @@ Tap ✅ Approve and I walk you through it: condition, fuel, body type, then your
 I polish the photos, write the caption from the photo and your answers, and show you a preview to list, redo or cancel.
 /approve 14 starts the steps for Inbox car #14 yourself, even if it wasn't in the pick.
 Ask me anything about your cars: end it with ? or start with /ask (e.g. how much profit this month?).
+Agents: /agents lists them, /pause CODE, /resume CODE, /resetpin CODE.
+/sold 15 TUNDE47 250k marks car #15 sold, with the buyer agent's code and extra costs if any, and works out commission. /paid TUNDE47 when you've paid them.
 /digest runs the pick now. /roundup sends today's carousel now (it also comes at 9pm).`;
 
 // The approval steps: the same options as the website's showroom filters.
@@ -145,6 +148,8 @@ async function onMessage(m) {
   const approve = text.match(/^\/approve\s*#?(\d+)/);
   if (approve) return startSteps(approve[1]);
   if (/^\/approve/.test(text)) return say('Send /approve and the car\'s Inbox number, like /approve 14.');
+  const agentCmd = /^\//.test(text) ? agentAdmin.command(text) : null;
+  if (agentCmd) return agentCmd;
   if (isQuestion(m)) return answer(text.replace(/^\/ask\s*/, ''));
   if (/^\/digest/.test(text)) { const r = await runDigest(); if (!r.scanned) await say('Nothing new in the Inbox yet.'); return; }
   return collect(m, true);
@@ -190,6 +195,7 @@ async function onButton(q) {
   await tg('answerCallbackQuery', { callback_query_id: q.id });
   const msg = q.message;
   const mark = (label) => tg('editMessageReplyMarkup', { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: { inline_keyboard: [[{ text: label, callback_data: 'x' }]] } }).catch(() => {});
+  if (act === 'ag') { await mark(id === 'ok' ? 'Approving…' : 'Rejected'); return agentAdmin.decide(a, id === 'ok'); } // agent application
   if (act === 's') { await sheet('set', { items: [{ id, status: 'skipped' }] }); return mark('Skipped'); }
   if (act === 'a') { await mark('Approved'); return startSteps(id); }
   if (act === 'f') { // an answer to step a: option b

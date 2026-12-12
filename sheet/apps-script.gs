@@ -8,6 +8,7 @@
  *  3. Keeps the bot's Inbox tab (forwarded posts waiting for the daily pick).
  *  4. Adds approved cars to the inventory tab when the bot asks, plus their cost and profit to the private Costs tab.
  *     Set the script property PHOTOS = drive to also copy the polished photos into Google Drive.
+ *  5. Keeps the sales agents' private tabs (Agents, Leads, Commissions, Activity) for the /agent page.
  */
 
 var INVENTORY = 'Sheet1';   // the tab the website reads (published CSV, gid=0)
@@ -18,6 +19,13 @@ var SOLD_DAYS = 45;
 var JOIN_SECONDS = 90;      // a message joins the previous post if it arrives within this window
 var DRIVE_FOLDER = 'Cars by Youni photos';
 var INBOX_HEAD = ['ID', 'GROUP', 'CREATED', 'UPDATED', 'TEXT', 'PHOTOS', 'STATUS', 'DATA'];
+// Sales agents (the /agent page). Private tabs: never publish them. Created on first use.
+var AGENT_TABS = {
+  Agents: ['CODE', 'NAME', 'PHONE', 'AREA', 'ABOUT', 'STATUS', 'PIN', 'PIN VERSION', 'FAILS', 'LOCKED UNTIL', 'APPLIED', 'APPROVED'],
+  Leads: ['ID', 'AGENT', 'BUYER', 'PHONE', 'CAR', 'NOTE', 'STATUS', 'CONSENT', 'CREATED', 'UPDATED'],
+  Commissions: ['ID', 'DATE', 'CAR', 'AGENT', 'ROLE', 'NET MARGIN', 'RATE', 'AMOUNT', 'STATUS', 'PAID ON'],
+  Activity: ['WHEN', 'AGENT', 'ACTION', 'DETAIL']
+};
 
 function props_() { return PropertiesService.getScriptProperties(); }
 function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
@@ -113,6 +121,10 @@ function doPost(e) {
         case 'get': return out_({ item: get_(b.id) });
         case 'list': return out_(list_(b.id, b.row, b.cost));
         case 'snapshot': return out_(snapshot_());
+        case 'rows': return out_(rows_(b.tab));
+        case 'append': return out_(append_(b.tab, b.row || {}));
+        case 'update': return out_(update_(b.tab, b.key, b.id, b.set || {}));
+        case 'agentcars': return out_(agentCars_(b.code));
         default: return out_({ error: 'unknown action' });
       }
     } finally { lock.releaseLock(); }
@@ -171,6 +183,47 @@ function get_(id) {
   return null;
 }
 
+// ---------- sales agents ----------
+function agentTab_(name) {
+  if (!AGENT_TABS[name]) throw new Error('tab not allowed: ' + name);
+  var sh = ss_().getSheetByName(name);
+  if (!sh) { sh = ss_().insertSheet(name); sh.appendRow(AGENT_TABS[name]); sh.setFrozenRows(1); }
+  return sh;
+}
+function rows_(tab) { return { rows: agentTab_(tab).getDataRange().getValues() }; }
+function append_(tab, row) {
+  var sh = agentTab_(tab), col = cols_(sh), line = [], data = sh.getDataRange().getValues();
+  if (row.ID === 'auto') { // next number in the ID column
+    var max = 0;
+    for (var i = 1; i < data.length; i++) max = Math.max(max, Number(data[i][col['ID']]) || 0);
+    row.ID = max + 1;
+  }
+  for (var k = 0; k < sh.getLastColumn(); k++) line.push('');
+  Object.keys(row).forEach(function (key) { var c = col[norm_(key)]; if (c !== undefined) line[c] = row[key]; });
+  sh.appendRow(line);
+  return { ok: true, id: row.ID };
+}
+// Change cells in the row whose <key> column equals id. On the website tab only STATUS and DATE SOLD can change.
+function update_(tab, key, id, set) {
+  var sh = tab === INVENTORY ? ss_().getSheetByName(INVENTORY) : agentTab_(tab);
+  if (tab === INVENTORY && Object.keys(set).some(function (k) { return ['STATUS', 'DATE SOLD'].indexOf(norm_(k)) < 0; })) throw new Error('only STATUS and DATE SOLD can change on ' + INVENTORY);
+  var col = cols_(sh), data = sh.getDataRange().getValues(), kc = col[norm_(key)];
+  if (kc === undefined) throw new Error('no column ' + key);
+  for (var i = 1; i < data.length; i++) if (String(data[i][kc]) === String(id)) {
+    Object.keys(set).forEach(function (k) { var c = col[norm_(k)]; if (c !== undefined) sh.getRange(i + 1, c + 1).setValue(set[k]); });
+    return { ok: true };
+  }
+  return { error: 'not found: ' + id };
+}
+
+// Cars an agent submitted from the /agent page (Inbox GROUP = agent:<CODE>:<time>).
+function agentCars_(code) {
+  var rows = ss_().getSheetByName(INBOX).getDataRange().getValues(), cars = [], tag = 'agent:' + code + ':';
+  for (var i = 1; i < rows.length; i++) if (String(rows[i][1]).indexOf(tag) === 0)
+    cars.push({ id: rows[i][0], day: Utilities.formatDate(new Date(rows[i][2]), 'Africa/Lagos', 'yyyy-MM-dd'), status: rows[i][6] });
+  return { cars: cars };
+}
+
 // Read-only copy of the tabs, so the bot can answer your questions (owner chat only).
 function snapshot_() {
   function tab(name, last) {
@@ -226,7 +279,7 @@ function driveId_(u) { var m = String(u).indexOf('drive.google.com') >= 0 && Str
 
 // ---------- helpers ----------
 function item_(r) {
-  return { id: r[0], text: r[4], photos: String(r[5] || '').split(',').filter(String), status: r[6], data: r[7] ? JSON.parse(r[7]) : null };
+  return { id: r[0], group: String(r[1] || ''), text: r[4], photos: String(r[5] || '').split(',').filter(String), status: r[6], data: r[7] ? JSON.parse(r[7]) : null };
 }
 function norm_(h) { return String(h).trim().toUpperCase(); }
 function cols_(sh) {

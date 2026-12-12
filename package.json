@@ -7,7 +7,7 @@
   },
   "scripts": {
     "build": "node build.js",
-    "test": "node --test test/bot.test.js"
+    "test": "node --test test/bot.test.js test/agents.test.js"
   },
   "devDependencies": {
     "esbuild": "0.28.2"
