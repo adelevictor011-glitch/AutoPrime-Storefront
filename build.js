@@ -215,8 +215,8 @@ function renderCarPage(c, slug, rate) {
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 <script type="application/ld+json">${JSON.stringify(crumbs)}</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,900;1,9..144,900&family=DM+Sans:wght@400;500;700&display=swap">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,900;1,9..144,900&family=DM+Sans:wght@400;500;700&display=swap');
 *{box-sizing:border-box}body{margin:0;background:#f6f5f2;color:#0d0d0f;font-family:'DM Sans',sans-serif;line-height:1.6}
 a{color:inherit}.wrap{max-width:900px;margin:0 auto;padding:24px}
 .nav{display:flex;align-items:center;gap:12px;padding:18px 24px;position:sticky;top:0;background:rgba(246,245,242,.9);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid #eceae5}
@@ -301,8 +301,8 @@ function renderWeekPage(cars, rate, slugs, today = new Date()) {
 <meta name="theme-color" content="#0d0d0f">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,900&family=DM+Sans:wght@400;700&display=swap">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,900&family=DM+Sans:wght@400;700&display=swap');
 *{box-sizing:border-box}body{margin:0;background:#f6f5f2;color:#0d0d0f;font-family:'DM Sans',sans-serif;line-height:1.5}
 .wrap{max-width:760px;margin:0 auto;padding:24px}h1,h2{font-family:'Fraunces',serif;font-style:italic;font-weight:900}
 h1{font-size:30px;line-height:1.1;margin:10px 0}h2{font-size:22px;margin:30px 0 10px}.amber{color:#f5a623}
@@ -349,10 +349,30 @@ function precompile(html) {
   try {
     const js = require('esbuild').transformSync(m[1], { loader: 'jsx', minify: true, target: 'es2018' }).code;
     console.log(`[build] precompiled JSX (${(m[1].length / 1024).toFixed(0)} KB -> ${(js.length / 1024).toFixed(0)} KB), Babel dropped`);
-    return html.replace(m[0], () => `<script>${js}</script>`)
+    // a module script runs after the page has painted, so phones see the pre-rendered cars while React loads
+    return html.replace(m[0], () => `<script type="module">${js}</script>`)
       .replace(/\s*<script src="https:\/\/unpkg\.com\/@babel\/standalone\/babel\.min\.js"><\/script>/, '');
   } catch (e) {
     console.warn('[build] JSX precompile failed, keeping in-browser Babel:', e.message);
+    return html;
+  }
+}
+
+// React from our own domain: one same-origin file instead of two unpkg scripts with redirects.
+// Falls back to unpkg if react isn't installed or the bundle fails.
+function vendorReact(html) {
+  try {
+    const v = require('react/package.json').version;
+    const name = `vendor/react-${v}.js`;
+    require('esbuild').buildSync({
+      stdin: { contents: "import * as R from 'react'; import * as D from 'react-dom'; import * as C from 'react-dom/client'; window.React = R; window.ReactDOM = { ...D, ...C };", resolveDir: __dirname },
+      bundle: true, minify: true, define: { 'process.env.NODE_ENV': '"production"' }, outfile: path.join(OUT_DIR, name),
+      nodePaths: (process.env.NODE_PATH || '').split(path.delimiter).filter(Boolean),
+    });
+    console.log(`[build] bundled React ${v} -> /${name}`);
+    return html.replace(/<script src="https:\/\/unpkg\.com\/react@18[^"]*"><\/script>\s*<script src="https:\/\/unpkg\.com\/react-dom@18[^"]*"><\/script>/, `<script src="/${name}" defer></script>`);
+  } catch (e) {
+    console.warn('[build] React bundle failed, keeping unpkg:', e.message);
     return html;
   }
 }
@@ -375,7 +395,7 @@ async function main() {
     .replace('<!--YC:CARDS-->', ok ? renderCards(cars, rate, slugs) : '');
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
-  fs.writeFileSync(path.join(OUT_DIR, 'index.html'), html);
+  fs.writeFileSync(path.join(OUT_DIR, 'index.html'), vendorReact(html));
 
   // one page per car
   if (ok && cars.length) {

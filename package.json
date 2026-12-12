@@ -2,7 +2,18 @@
   "name": "youni-cars",
   "private": true,
   "version": "1.0.0",
-  "engines": { "node": ">=18" },
-  "scripts": { "build": "node build.js", "test": "node --test test/bot.test.js" },
-  "devDependencies": { "esbuild": "0.28.2" }
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test test/bot.test.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  }
 }
