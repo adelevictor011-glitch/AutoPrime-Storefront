@@ -116,6 +116,7 @@ test('car text from adverts cannot close the page script tags', () => {
   assert.deepEqual(JSON.parse(seed.slice(seed.indexOf('=') + 1, seed.indexOf(';window.__INITIAL_RATE__')))[0].name, evil.name);
   const page = B.renderCarPage(evil, 'camry', 1500);
   assert.ok(!/<\/script><script>alert/.test(page) && !/<\/script><img/.test(page));
+});
 
 test('phone flow: forwarding a car gets a numbered receipt with Approve; Approve reads an unread car on the spot', async () => {
   const saved = global.fetch;
