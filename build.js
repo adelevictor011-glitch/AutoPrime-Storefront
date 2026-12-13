@@ -156,8 +156,8 @@ function renderItemList(cars, rate, slugs) {
   return `<script type="application/ld+json">\n${scriptJson(ld, null, 2)}\n</script>`;
 }
 
-function renderSeed(cars, rate) {
-  return `<script>window.__INITIAL_CARS__=${scriptJson(cars)};window.__INITIAL_RATE__=${scriptJson(rate)};window.__WA__=${scriptJson(WA)};</script>`;
+function renderSeed(cars, rate, posts = {}) {
+  return `<script>window.__INITIAL_CARS__=${scriptJson(cars)};window.__INITIAL_RATE__=${scriptJson(rate)};window.__WA__=${scriptJson(WA)};window.__POSTS__=${scriptJson(posts)};</script>`;
 }
 
 // ---- one standalone, crawlable, shareable page per car ----
@@ -385,12 +385,35 @@ function vendorReact(html) {
   }
 }
 
+// Branded posts saved as /api/render links (cars listed before Dec 12) are drawn on request, and every deploy wipes
+// Vercel's copy, so phones wait for a redraw. Store each one in Cloudinary once and serve that instead.
+async function persistPosts(cars) {
+  const cloud = process.env.CLOUDINARY_CLOUD_NAME, map = {};
+  if (!cloud || !process.env.CLOUDINARY_API_SECRET) return map;
+  const { cloudUpload } = require('./api/_lib');
+  for (const c of cars) {
+    const src = c.images[0];
+    if (!src || !src.includes('/api/render?')) continue;
+    const id = require('crypto').createHash('sha1').update(src).digest('hex').slice(0, 16);
+    try {
+      const have = await fetch(`https://res.cloudinary.com/${cloud}/image/upload/carsbyyouni/posts/${id}`, { method: 'HEAD' });
+      if (!have.ok) await cloudUpload(src, 'carsbyyouni/posts', 'q_auto/f_auto', id); // Cloudinary fetches the post once
+      map[src] = c.images[0] = `https://res.cloudinary.com/${cloud}/image/upload/q_auto/f_auto/carsbyyouni/posts/${id}`;
+    } catch (e) {
+      console.warn('[build] could not store post for', c.name, e.message); // keeps the /api/render link
+    }
+  }
+  if (Object.keys(map).length) console.log(`[build] serving ${Object.keys(map).length} posts from Cloudinary`);
+  return map;
+}
+
 async function main() {
   const template = fs.readFileSync(path.join(__dirname, 'template.html'), 'utf8');
-  let cars = [], rate = 1550, ok = false;
+  let cars = [], rate = 1550, ok = false, posts = {};
   try {
     ({ cars, rate } = parseSheet(await getCsv()));
     ok = true;
+    posts = await persistPosts(cars);
     console.log(`[build] pre-rendered ${cars.length} vehicles (rate ₦${rate}).`);
   } catch (e) {
     console.warn('[build] sheet fetch failed — emitting runtime-only build:', e.message);
@@ -399,7 +422,7 @@ async function main() {
   const slugs = ok ? assignSlugs(cars) : [];
   const html = precompile(template)
     .replace('<!--YC:ITEMLIST-->', ok ? renderItemList(cars, rate, slugs) : '')
-    .replace('<!--YC:INITIAL-->', ok ? renderSeed(cars, rate) : '')
+    .replace('<!--YC:INITIAL-->', ok ? renderSeed(cars, rate, posts) : '')
     .replace('<!--YC:CARDS-->', ok ? renderCards(cars, rate, slugs) : '')
     .replace('<!--YC:REF-->', () => REF_SCRIPT);
 

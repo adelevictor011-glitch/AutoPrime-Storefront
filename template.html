@@ -588,7 +588,8 @@ html, body { overflow-x: clip; }
         // --- COMPONENT: IMAGE GALLERY (fluid swipe + floating nav) ---
         const GALLERY_FALLBACK = '/og-image.png';
         // Phone-sized copies: Cloudinary resizes on its CDN; our post renderer has an 800px size.
-        const sized = (src, w = 800) => /res\.cloudinary\.com\/[^/]+\/image\/upload\//.test(src) ? src.replace('/image/upload/', `/image/upload/w_${w},c_limit/`)
+        // __POSTS__: Cloudinary copies the build made of older /api/render posts (the live sheet still has the old links).
+        const sized = (src0, w = 800, src = (window.__POSTS__ || {})[src0] || src0) => /res\.cloudinary\.com\/[^/]+\/image\/upload\//.test(src) ? src.replace('/image/upload/', `/image/upload/w_${w},c_limit/`)
             : src.includes('/api/render?') ? `${src}&w=${w}` : src;
         const Gallery = ({ images, alt = '', disabled = false }) => {
             const imgs = (images && images.length) ? images.map((s) => sized(s)) : [GALLERY_FALLBACK];

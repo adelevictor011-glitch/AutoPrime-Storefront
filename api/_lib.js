@@ -92,8 +92,8 @@ function cloudSign(params) {
   return crypto.createHash('sha1').update(s + env('CLOUDINARY_API_SECRET')).digest('hex');
 }
 
-async function cloudUpload(dataUri, folder, xform = XFORM) {
-  const params = { folder, timestamp: Math.floor(Date.now() / 1000) };
+async function cloudUpload(dataUri, folder, xform = XFORM, publicId) {
+  const params = { folder, timestamp: Math.floor(Date.now() / 1000), ...(publicId ? { public_id: publicId } : {}) };
   const form = new URLSearchParams({ ...params, file: dataUri, api_key: env('CLOUDINARY_API_KEY'), signature: cloudSign(params) });
   const r = await fetch(`https://api.cloudinary.com/v1_1/${env('CLOUDINARY_CLOUD_NAME')}/image/upload`, { method: 'POST', body: form });
   const d = await r.json();
