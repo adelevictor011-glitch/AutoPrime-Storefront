@@ -168,3 +168,22 @@ test('questions: "...?" from you is answered from the Sheet snapshot, not saved 
   assert.match(prompt, /CBY-15/);
   assert.ok(sent.some((m) => /1 car is listed/.test(m.text || '')));
 });
+
+test('/help fills the "/" menu in your chat with every command, and lists them', async () => {
+  const saved = global.fetch;
+  const calls = [];
+  global.fetch = async (url, o) => { calls.push({ url: String(url), body: JSON.parse(o?.body || '{}') }); return { ok: true, json: async () => ({ ok: true, result: {} }) }; };
+  const owner = { id: Number(process.env.OWNER_CHAT_ID), type: 'private' };
+  try {
+    const h = require('../api/telegram.js');
+    await h({ method: 'POST', headers: { 'x-telegram-bot-api-secret-token': process.env.CRON_SECRET }, body: { message: { chat: owner, from: owner, message_id: 1, text: '/help' } } }, { status() { return this; }, json() {}, send() {}, end() {} });
+  } finally { global.fetch = saved; }
+  const menu = calls.find((c) => c.url.endsWith('/setMyCommands'));
+  assert.ok(menu, 'menu not set');
+  assert.deepEqual(menu.body.scope, { type: 'chat', chat_id: owner.id }); // your chat only, never groups
+  const names = menu.body.commands.map((c) => c.command);
+  for (const n of ['approve', 'digest', 'roundup', 'ask', 'sold', 'paid', 'agents', 'pause', 'resume', 'resetpin']) assert.ok(names.includes(n), n);
+  assert.ok(menu.body.commands.every((c) => /^[a-z0-9_]{1,32}$/.test(c.command) && c.description.length <= 256));
+  const help = calls.find((c) => c.url.endsWith('/sendMessage') && /Commands/.test(c.body.text));
+  assert.match(help.body.text, /\/sold: Mark a car sold/);
+});

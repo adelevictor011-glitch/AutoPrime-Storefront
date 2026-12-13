@@ -6,15 +6,32 @@ const { getCsv } = require('../build');
 const agentAdmin = require('./_agentadmin');
 const { runRoundup } = require('./roundup');
 
-const HELP = `Forward car posts to me (photos + details). I reply with the car's number and an ✅ Approve button.
-Every evening I send you the best picks for average and affluent buyers.
-Tap ✅ Approve and I walk you through it: condition, fuel, body type, then your selling price.
-I polish the photos, write the caption from the photo and your answers, and show you a preview to list, redo or cancel.
-/approve 14 starts the steps for Inbox car #14 yourself, even if it wasn't in the pick.
-Ask me anything about your cars: end it with ? or start with /ask (e.g. how much profit this month?).
-Agents: /agents lists them, /pause CODE, /resume CODE, /resetpin CODE.
-/sold 15 TUNDE47 250k marks car #15 sold, with the buyer agent's code and extra costs if any, and works out commission. /paid TUNDE47 when you've paid them.
-/digest runs the pick now. /roundup sends today's carousel now (it also comes at 9pm).`;
+// Every command, once: fills Telegram's "/" menu (your chat only) and the /help list.
+const COMMANDS = [
+  ['help', 'Show everything I can do'],
+  ['approve', 'Start listing a car: /approve 14 (its Inbox number)'],
+  ['digest', 'Run the evening pick now'],
+  ['roundup', "Send today's carousel now (also comes at 9pm)"],
+  ['ask', 'Ask about your business: /ask profit this month'],
+  ['sold', 'Mark a car sold + commission: /sold 15 TUNDE47 250k'],
+  ['paid', "Mark an agent's commission paid: /paid TUNDE47"],
+  ['agents', 'List agents, status and what you owe them'],
+  ['pause', 'Stop an agent signing in: /pause TUNDE47'],
+  ['resume', 'Let a paused agent back in: /resume TUNDE47'],
+  ['resetpin', 'New PIN for an agent: /resetpin TUNDE47'],
+  ['groupid', 'Send this inside a group to get its ID'],
+];
+const HELP = `<b>How it works</b>
+Forward car posts to me (photos + details). I reply with the car's number and an ✅ Approve button.
+Every evening I send you the best picks. Approve one and I ask condition, fuel, body type and your price, then show the post to list, redo or cancel.
+Ask me anything that ends with ? (e.g. how many cars are listed?).
+
+<b>Commands</b> (tap / or the Menu button to pick one)
+${COMMANDS.map(([c, d]) => `/${c}: ${d.replace(/&/g, '&amp;').replace(/</g, '&lt;')}`).join('\n')}`;
+
+let menuSet = false;
+// Puts the commands in the "/" pop-up of your private chat with the bot.
+const setMenu = () => tg('setMyCommands', { commands: COMMANDS.map(([command, description]) => ({ command, description })), scope: { type: 'chat', chat_id: Number(env('OWNER_CHAT_ID')) } }).catch(() => {});
 
 // The approval steps: the same options as the website's showroom filters.
 const STEPS = [
@@ -143,7 +160,7 @@ async function onMessage(m) {
   const reply = m.reply_to_message?.text || '';
   const askedFor = reply.match(/^Selling price for #(\d+)/);
   if (askedFor) return prepare(askedFor[1], m.text || '');
-  if (/^\/start|^\/help/.test(text)) return say(esc(HELP));
+  if (/^\/start|^\/help/.test(text)) { await setMenu(); return say(HELP); }
   if (/^\/roundup/.test(text)) return runRoundup();
   const approve = text.match(/^\/approve\s*#?(\d+)/);
   if (approve) return startSteps(approve[1]);
@@ -231,6 +248,7 @@ module.exports = async (req, res) => {
     if (!okSecret(req.query.setup)) return res.status(401).end();
     const url = `https://${req.headers.host}/api/telegram`;
     await tg('setWebhook', { url, secret_token: env('CRON_SECRET'), allowed_updates: ['message', 'channel_post', 'callback_query'], drop_pending_updates: true });
+    if (env('OWNER_CHAT_ID')) await setMenu();
     return res.send('Bot connected to ' + url + '. Now message the bot /start.');
   }
   if (!okSecret(req.headers['x-telegram-bot-api-secret-token'])) return res.status(401).end();
@@ -251,6 +269,7 @@ module.exports = async (req, res) => {
     if (!env('OWNER_CHAT_ID')) {
       await tg('sendMessage', { chat_id: from.id, text: `Your chat ID is ${from.id}. Add it in Vercel as OWNER_CHAT_ID, redeploy, then send /start.` });
     } else if (String(from.id) === env('OWNER_CHAT_ID')) {
+      if (!menuSet) { menuSet = true; setMenu(); } // once per server start: the "/" menu is there without asking
       if (u.message) await onMessage(u.message);
       if (u.callback_query) await onButton(u.callback_query);
     } // anyone else is ignored
