@@ -193,9 +193,24 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid r
     });
   }
 
-  function share(c) {
-    if (navigator.share) return navigator.share({ title: c.name, text: c.caption }).catch(function () {});
-    location.href = 'https://wa.me/?text=' + encodeURIComponent(c.caption);
+  // WhatsApp: one tap opens a chat with the caption and your link filled in (the link's preview shows the post).
+  function toWhatsApp(c) { location.href = 'https://wa.me/?text=' + encodeURIComponent(c.caption); }
+  // Instagram / WhatsApp Status: copy the caption, then hand the post picture to the phone's share sheet.
+  // The picture is fetched when the list loads: phones only allow the share sheet straight after a tap.
+  function prefetch(c) {
+    if (!c.post || c.file) return;
+    c.file = fetch(c.post.replace('/f_auto/', '/f_jpg/')).then(function (r) { return r.blob(); })
+      .then(function (b) { c.ready = new File([b], c.name.replace(/[^\w]+/g, '-') + '.jpg', { type: 'image/jpeg' }); }).catch(function () {});
+  }
+  function toInstagram(c, btn) {
+    var say = function (t) { btn.textContent = t; setTimeout(function () { btn.textContent = 'Instagram / Status'; }, 2500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(c.caption).catch(function () {});
+    if (!c.ready) { prefetch(c); return say('Loading, tap again'); }
+    if (navigator.canShare && navigator.canShare({ files: [c.ready] })) {
+      say('Caption copied: paste it');
+      return navigator.share({ files: [c.ready] }).catch(function () {});
+    }
+    say('Caption copied'); window.open(c.post, '_blank'); // older phones: open the picture to save it
   }
   function copy(text, btn) {
     (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy link'; }, 1500); })
@@ -210,14 +225,16 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid r
       d.cars.forEach(function (c) { dl.appendChild(el('option', { value: c.name })); });
       if (!d.cars.length) box.appendChild(el('p', { 'class': 'muted', text: 'No cars for sale right now. Check back soon.' }));
       d.cars.forEach(function (c) {
+        prefetch(c);
         var cp = el('button', { 'class': 'btn ghost sm', text: 'Copy link' }); cp.onclick = function () { copy(c.link, cp); };
         box.appendChild(el('div', { 'class': 'card car' }, [
           c.image ? el('img', { src: c.image, alt: c.name, loading: 'lazy' }) : null,
           el('div', { 'class': 'info' }, [
             el('div', { 'class': 'name', text: c.name }), el('div', { 'class': 'price', text: c.price }), el('div', { 'class': 'small muted', text: c.facts }),
             el('div', { 'class': 'row', style: 'margin-top:10px' }, [
-              el('button', { 'class': 'btn amber sm', text: 'Share', on: function () { share(c); } }), cp,
-              c.post ? el('a', { 'class': 'btn ghost sm', href: c.post, target: '_blank', rel: 'noopener', text: 'Post image' }) : null,
+              el('button', { 'class': 'btn amber sm', text: 'WhatsApp', on: function () { toWhatsApp(c); } }),
+              c.post ? (function () { var b = el('button', { 'class': 'btn ghost sm', text: 'Instagram / Status' }); b.onclick = function () { toInstagram(c, b); }; return b; })() : null,
+              cp,
             ]),
           ]),
         ]));

@@ -2,7 +2,7 @@
 // Forward car posts here → they wait in the Inbox tab → daily pick → Approve → selling price → listed on the site.
 const { renderUrl, warm, tagFor, bandLabel, PAINT_PALETTE, sendPhotoSafe, env, FOLDER, parseNaira, tg, say, tgFileDataUri, sheet, gemini, cloudUpload, publicIdFromUrl, cloudDelete, rebuild, esc, fmtN, okSecret } = require('./_lib');
 const { runDigest, readOne } = require('./digest');
-const { getCsv } = require('../build');
+const { getCsv, parseSheet, assignSlugs, SITE } = require('../build');
 const agentAdmin = require('./_agentadmin');
 const { runRoundup } = require('./roundup');
 
@@ -137,9 +137,28 @@ async function listCar(id) {
     cost: d.naira ? d.naira / c.rate : 0, // asking price, same dollar units as PRICE; goes to the private Costs tab
   });
   await rebuild();
-  await say(`✅ <b>#${id} ${esc(d.name)}</b> is on the site at ${fmtN(d.sell)}. Pages refresh in a few minutes. Save the preview above and post it with its caption.`);
+  await say(`✅ <b>#${id} ${esc(d.name)}</b> is on the site at ${fmtN(d.sell)}. Pages refresh in a few minutes.`);
+  await sharePack(d, post);
   // If the sheet copied the photos to Drive (PHOTOS = drive), drop the Cloudinary copies to stay on the free plan.
   if (String(listed.images || '').includes('drive.google.com')) await cloudDelete(d.urls.map(publicIdFromUrl).filter(Boolean)).catch(() => {});
+}
+
+// After listing: the post with one-tap buttons. WhatsApp opens with the caption and the car's page link
+// (whose preview is the post). Instagram can't be pre-filled from a link, so: save photo, Copy caption, Open Instagram.
+async function sharePack(d, post) {
+  let link = SITE;
+  try { // the car's page address, worked out the way the next build will name it
+    link = `${SITE}/showroom/${assignSlugs([...parseSheet(await getCsv()).cars, { name: d.name }]).pop()}`;
+  } catch { /* fall back to the showroom */ }
+  const wa = `${d.copy?.whatsapp || d.name}\n\nPhotos and price: ${link}`;
+  const ig = `${d.copy?.whatsapp || d.name}\n\nDM us or tap the link in our bio. #carsbyyouni #carsforsale #lagoscars`.slice(0, 256);
+  return sendPhotoSafe(post.replace('/f_auto/', '/f_jpg/'), d.urls[0], {
+    caption: 'Ready to post.\nWhatsApp: tap Share.\nInstagram: save this photo, tap Copy caption, then Open Instagram and paste.',
+    reply_markup: { inline_keyboard: [
+      [{ text: '📲 Share on WhatsApp', url: 'https://wa.me/?text=' + encodeURIComponent(wa) }],
+      [{ text: '📋 Copy caption', copy_text: { text: ig } }, { text: '📸 Open Instagram', url: 'https://www.instagram.com/' }],
+    ] },
+  });
 }
 
 // Posts in your car groups/channels (SOURCE_CHAT_IDS) go straight to the Inbox, whoever posted them.
