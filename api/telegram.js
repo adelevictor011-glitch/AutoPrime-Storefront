@@ -275,6 +275,7 @@ module.exports = async (req, res) => {
     } // anyone else is ignored
   } catch (e) {
     // Always answer 200 so Telegram doesn't resend the same update in a loop.
+    console.error('telegram', JSON.stringify(u).slice(0, 300), e); // shows up in Vercel's logs too
     await say('Something failed: ' + esc(e.message)).catch(() => {});
   }
   res.end();
