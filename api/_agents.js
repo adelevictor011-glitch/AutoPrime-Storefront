@@ -55,7 +55,8 @@ function readSession(token, now = Date.now()) {
 }
 
 // ---- small helpers ----
-const clean = (v, max = 200) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max);
+// Leading = + - @ dropped: the Sheet would run "=IMAGE(...)" typed on the public apply form as a formula.
+const clean = (v, max = 200) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().replace(/^[=+\-@\s]+/, '').slice(0, max);
 // Nigerian numbers to 234XXXXXXXXXX; null if it can't be a phone number.
 function phone(v) {
   let d = String(v || '').replace(/\D/g, '');
