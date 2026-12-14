@@ -209,7 +209,10 @@ async function startSteps(id) {
 
 async function onButton(q) {
   const [act, id, a, b] = String(q.data || '').split(':');
-  await tg('answerCallbackQuery', { callback_query_id: q.id });
+  // A slow step (reading the car, drawing the post) can outlast Telegram's wait, so it sends the same tap again.
+  // That repeat can no longer be answered: skip it, the first run is still finishing the job.
+  const fresh = await tg('answerCallbackQuery', { callback_query_id: q.id }).then(() => true, (e) => !/too old|query id is invalid/i.test(e.message));
+  if (!fresh) return;
   const msg = q.message;
   const mark = (label) => tg('editMessageReplyMarkup', { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: { inline_keyboard: [[{ text: label, callback_data: 'x' }]] } }).catch(() => {});
   if (act === 'ag') { await mark(id === 'ok' ? 'Approving…' : 'Rejected'); return agentAdmin.decide(a, id === 'ok'); } // agent application

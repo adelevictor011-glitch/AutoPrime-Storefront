@@ -187,3 +187,21 @@ test('/help fills the "/" menu in your chat with every command, and lists them',
   const help = calls.find((c) => c.url.endsWith('/sendMessage') && /Commands/.test(c.body.text));
   assert.match(help.body.text, /\/sold: Mark a car sold/);
 });
+
+test('a re-sent button tap (query too old) is skipped quietly instead of "Something failed"', async () => {
+  const saved = global.fetch;
+  const sent = [];
+  global.fetch = async (url, o) => {
+    const b = JSON.parse(o?.body || '{}');
+    if (String(url).endsWith('/answerCallbackQuery')) return { ok: false, status: 400, json: async () => ({ ok: false, description: 'Bad Request: query is too old and response timeout expired or query ID is invalid' }) };
+    sent.push({ url: String(url), ...b });
+    return { ok: true, json: async () => ({ ok: true, result: {} }) };
+  };
+  const owner = { id: Number(process.env.OWNER_CHAT_ID), type: 'private' };
+  try {
+    const h = require('../api/telegram.js');
+    await h({ method: 'POST', headers: { 'x-telegram-bot-api-secret-token': process.env.CRON_SECRET }, body: { callback_query: { id: 'old', from: owner, data: 'a:30', message: { chat: owner, message_id: 2 } } } }, { status() { return this; }, json() {}, send() {}, end() {} });
+  } finally { global.fetch = saved; }
+  assert.equal(sent.filter((m) => /Something failed/.test(m.text || '')).length, 0);
+  assert.equal(sent.filter((m) => m.url === process.env.SHEET_SCRIPT_URL).length, 0); // nothing re-done
+});
