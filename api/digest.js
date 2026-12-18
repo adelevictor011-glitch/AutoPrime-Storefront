@@ -44,7 +44,7 @@ async function runDigest() {
     if (!s) continue; // not scored this time: stays 'collecting' for the next run
     const naira = parseNaira(s.price);
     const seg = segment(naira, s.is_new);
-    const data = { ...s, naira, segment: seg };
+    const data = { ...s, score: Math.max(0, Math.min(100, Math.round(Number(s.score) || 0))), naira, segment: seg };
     if (!it.photos.length) { noPhoto++; updates.push({ id: it.id, status: 'passed', data }); continue; }
     if (!seg) { outside++; updates.push({ id: it.id, status: 'passed', data }); continue; }
     ranked.push({ it, data });

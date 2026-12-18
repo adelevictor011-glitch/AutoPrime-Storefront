@@ -15,7 +15,7 @@ const SITE = "https://autoprimecars.vercel.app";
 const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT0qeDSTiJkeT9UkU0XvKaoSRpjT6wxCDNeRaiXonPBvpUUo176DlEIxk_qYBDF_2v5Qu4XLim5w3ia/pub?gid=0&single=true&output=csv";
 const WHATSAPP = "2349122503132";
 const OUT_DIR = path.join(__dirname, 'dist');
-const STATIC_FILES = ['agent.html', 'robots.txt', 'og-image.png', 'favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
+const STATIC_FILES = ['agent.html', 'privacy.html', 'robots.txt', 'og-image.png', 'favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
 
 // ---- helpers (mirror the client parser exactly) ----
 const cleanImg = (url) => {

@@ -38,7 +38,8 @@ function checkPin(pin, stored) {
 
 // ---- sessions: a signed cookie; a PIN reset (new PIN version) signs every old session out ----
 const SESSION_DAYS = 30;
-const key = () => crypto.createHmac('sha256', env('CRON_SECRET')).update('agent-session').digest();
+// AGENT_SECRET (optional) lets you sign every agent out on its own, without touching the bot's secret.
+const key = () => crypto.createHmac('sha256', env('AGENT_SECRET') || env('CRON_SECRET')).update('agent-session').digest();
 function signSession(code, ver, now = Date.now()) {
   const body = Buffer.from(JSON.stringify({ c: code, v: String(ver), e: now + SESSION_DAYS * 864e5 })).toString('base64url');
   return body + '.' + crypto.createHmac('sha256', key()).update(body).digest('base64url');
@@ -79,6 +80,6 @@ const objects = (rows) => {
 
 const LEAD_STEPS = ['New', 'Contacted', 'Inspection booked', 'Sold', 'Lost'];
 const AGENT_MOVES = { New: ['Contacted', 'Lost'], Contacted: ['Inspection booked', 'Lost'], 'Inspection booked': ['Lost'] }; // only you mark Sold
-const LIMITS = { leads: 30, cars: 20 }; // per agent per day
+const LIMITS = { leads: 30, cars: 20, photos: 60 }; // per agent per day
 
 module.exports = { commissions, RATES, MIN_PAYOUT, newPin, hashPin, checkPin, signSession, readSession, clean, phone, makeCode, objects, LEAD_STEPS, AGENT_MOVES, LIMITS };

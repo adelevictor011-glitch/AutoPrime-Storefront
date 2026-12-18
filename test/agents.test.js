@@ -44,6 +44,7 @@ function fakeSheet() {
     Leads: [['ID', 'AGENT', 'BUYER', 'PHONE', 'CAR', 'NOTE', 'STATUS', 'CONSENT', 'CREATED', 'UPDATED']],
     Commissions: [['ID', 'DATE', 'CAR', 'AGENT', 'ROLE', 'NET MARGIN', 'RATE', 'AMOUNT', 'STATUS', 'PAID ON']],
     Activity: [['WHEN', 'AGENT', 'ACTION', 'DETAIL']],
+    Staff: [['ID', 'NAME', 'USERNAME', 'STATUS', 'ADDED']],
     Sheet1: [['ID', 'NAME', 'PRICE', 'CATEGORY', 'POWER', 'STATUS', 'IMAGE', 'DESCRIPTION', 'ENGINE START URL', 'DATE IN', 'DATE SOLD', 'BODY TYPE'], ['RATE', 'Naira Rate', '1460'],
       ['CBY-15', '2025 Toyota Camry SE', '51369.86', 'Foreign Used', 'Hybrid', 'Available', 'https://res.cloudinary.com/cloud/image/upload/q_auto/carsbyyouni/15/a', 'Blue.', '', '2026-12-11', '', 'Sedan']],
     Costs: [['ID', 'NAME', 'COST PRICE', 'SELLING PRICE', 'PROFIT', 'PROFIT (NAIRA)'], ['CBY-15', '2025 Toyota Camry SE', '46575.34', '51369.86', '3424.66', '5,000,000']],
@@ -67,8 +68,14 @@ function fakeSheet() {
         return { ok: true };
       }
       case 'collect': { const id = inbox.length + 15; inbox.push({ id, group: b.group, text: b.text, photos: b.file_id.split(','), status: 'collecting', data: null }); return { id, created: true }; }
+      case 'set': b.items.forEach((x) => { const it = inbox.find((i) => String(i.id) === String(x.id)); if (it) Object.assign(it, x); }); return { ok: true };
       case 'get': return { item: inbox.find((i) => String(i.id) === String(b.id)) || null };
       case 'agentcars': return { cars: inbox.filter((i) => i.group.startsWith(`agent:${b.code}:`)).map((i) => ({ id: i.id, day: new Date(Date.now() + 36e5).toISOString().slice(0, 10), status: i.status })) };
+      case 'forget': {
+        const d = String(b.phone).replace(/\D/g, '').slice(-10), before = tabs.Leads.length;
+        tabs.Leads = tabs.Leads.filter((r, i) => !i || String(r[3]).replace(/\D/g, '').slice(-10) !== d);
+        return { ok: true, removed: before - tabs.Leads.length };
+      }
       case 'snapshot': return { listings: tabs.Sheet1, costs: tabs.Costs, archive: [], inbox: [] };
       default: return { error: 'unknown action ' + b.action };
     }
@@ -84,6 +91,10 @@ function harness() {
     if (String(url).includes('docs.google.com')) { // the public CSV
       const csv = sheet.tabs.Sheet1.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
       return { ok: true, status: 200, text: async () => csv };
+    }
+    if (String(url).includes('api.cloudinary.com')) { // server-side upload: keeps the folder it was given
+      const f = new URLSearchParams(o.body);
+      return { ok: true, json: async () => ({ public_id: `${f.get('folder')}/p${tgSent.length}` }) };
     }
     tgSent.push({ url: String(url), ...b });
     return { ok: true, json: async () => ({ ok: true, result: {} }) };
@@ -103,8 +114,9 @@ function harness() {
   const res = { status() { return this; }, json() {}, send() {}, end() {} };
   const hdr = { 'x-telegram-bot-api-secret-token': process.env.CRON_SECRET };
   const tap = (data) => tgHook({ method: 'POST', headers: hdr, body: { callback_query: { id: 'q', from: owner, data, message: { chat: owner, message_id: 3 } } } }, res);
-  const text = (t) => tgHook({ method: 'POST', headers: hdr, body: { message: { chat: owner, from: owner, message_id: 4, text: t } } }, res);
-  return { sheet, tgSent, call, tap, text, setCookie: (c) => { cookie = c; } };
+  const text = (t, from = owner, extra = {}) => tgHook({ method: 'POST', headers: hdr, body: { message: { chat: from, from, message_id: 4, text: t, ...extra } } }, res);
+  const tapAs = (from, data) => tgHook({ method: 'POST', headers: hdr, body: { callback_query: { id: 'q', from, data, message: { chat: from, message_id: 3 } } } }, res);
+  return { sheet, tgSent, call, tap, tapAs, text, setCookie: (c) => { cookie = c; } };
 }
 
 test('agents: apply → you approve in Telegram → sign in → share, add buyers, send a car → /sold → /paid', async () => {
@@ -158,13 +170,15 @@ test('agents: apply → you approve in Telegram → sign in → share, add buyer
     assert.equal((await h.call('leadstatus', { id: 1, status: 'Contacted' })).status, 200);
     assert.equal((await h.call('leadstatus', { id: 1, status: 'Inspection booked' })).status, 200);
     assert.equal((await h.call('leads')).json.leads[0].status, 'Inspection booked');
+    await h.text('/forget 0809 999 9999'); // NDPA: a buyer asks to be deleted
+    assert.equal(h.sheet.tabs.Leads.length, 1);
 
     // 7. send in a car: only photos in this agent's own Cloudinary folder are accepted
-    const sig = (await h.call('sign')).json;
-    assert.equal(sig.folder, `carsbyyouni/agents/${code}`);
-    const photo = `https://res.cloudinary.com/cloud/image/upload/v1/carsbyyouni/agents/${code}/abc.jpg`;
+    assert.equal((await h.call('photo', { photo: 'https://evil.example/x.jpg' })).status, 400); // only real image data
+    const photo = (await h.call('photo', { photo: 'data:image/jpeg;base64,/9j/AAAA' })).json.url;
+    assert.equal(photo, `https://res.cloudinary.com/cloud/image/upload/c_limit,w_1600/carsbyyouni/agents/${code}/p${h.tgSent.length}.jpg`);
     assert.equal((await h.call('car', { text: '2019 Lexus RX350, 30m, Ikeja', photos: ['https://evil.example/x.jpg'] })).status, 400);
-    assert.equal((await h.call('car', { text: '2019 Lexus RX350, 30m, Ikeja', photos: [`https://res.cloudinary.com/cloud/image/upload/v1/carsbyyouni/agents/OTHER11/abc.jpg`] })).status, 400);
+    assert.equal((await h.call('car', { text: '2019 Lexus RX350, 30m, Ikeja', photos: [`https://res.cloudinary.com/cloud/image/upload/c_limit,w_1600/carsbyyouni/agents/OTHER11/abc.jpg`] })).status, 400);
     const sent = await h.call('car', { text: '2019 Lexus RX350, 30m, Ikeja', photos: [photo] });
     assert.equal(sent.status, 200);
     const carId = sent.json.id;
@@ -195,8 +209,71 @@ test('agents: apply → you approve in Telegram → sign in → share, add buyer
     assert.equal((await h.call('me')).status, 401);
     assert.equal((await h.call('login', { code, pin })).status, 401); // old PIN gone
 
-    // 11. five wrong PINs lock the account for an hour
+    // 11. five wrong PINs lock the account for 15 minutes
     for (let i = 0; i < 4; i++) await h.call('login', { code, pin: '999999' });
     assert.equal((await h.call('login', { code, pin: '999999' })).status, 429);
+  } finally { global.fetch = saved; }
+});
+
+test('apply: at most 3 applications a day from one network', async () => {
+  const saved = global.fetch;
+  const h = harness();
+  try {
+    for (let i = 0; i < 3; i++) assert.equal((await h.call('apply', { name: 'Ada ' + i, phone: '0803000000' + i })).status, 200);
+    const fourth = await h.call('apply', { name: 'Ada 4', phone: '08030000004' });
+    assert.equal(fourth.status, 429);
+    assert.ok(!JSON.stringify(h.sheet.tabs.Activity).match(/\d+\.\d+\.\d+\.\d+/)); // no raw IPs kept
+  } finally { global.fetch = saved; }
+});
+
+test('staff: you let them in, they run the steps, the price question comes to you only', async () => {
+  const saved = global.fetch;
+  const h = harness();
+  const sam = { id: 77, type: 'private', first_name: 'Sam', username: 'samy' };
+  const sentTo = (id) => h.tgSent.filter((m) => String(m.chat_id) === String(id));
+  try {
+    // a stranger: asked to wait, you get a Make staff button; nothing of theirs is collected
+    await h.text('2019 Camry 20m', sam);
+    assert.match(sentTo(77)[0].text, /private/);
+    assert.equal(sentTo(1).at(-1).reply_markup.inline_keyboard[0][0].callback_data, 'st:ok:77');
+    assert.equal(h.sheet.tabs.Staff[1][3], 'pending');
+    await h.tapAs(sam, 'st:ok:77'); // they can't let themselves in
+    assert.equal(h.sheet.tabs.Staff[1][3], 'pending');
+
+    await h.tap('st:ok:77');
+    assert.equal(h.sheet.tabs.Staff[1][3], 'active');
+    h.tgSent.length = 0;
+
+    // staff forward a car: their receipt + Approve comes to them
+    await h.text('2020 Lexus RX350 32m Ikeja', sam, { photo: [{ file_id: 'F1' }], caption: '2020 Lexus RX350 32m Ikeja', text: undefined });
+    const receipt = sentTo(77).find((m) => /this is car #/.test(m.text || ''));
+    assert.ok(receipt);
+
+    // owner-only things are refused
+    h.tgSent.length = 0;
+    await h.text('/sold 15 X 1m', sam);
+    await h.text('how much profit this month?', sam);
+    await h.tapAs(sam, 'l:15');
+    assert.equal(sentTo(77).length, 3);
+    assert.ok(sentTo(77).every((m) => /Zee only|Only Zee/.test(m.text)));
+    assert.equal(h.sheet.tabs.Commissions.length, 1);
+
+    // last step answered by staff: the price question goes to you, staff are told
+    const id = receipt.reply_markup.inline_keyboard[0][0].callback_data.split(':')[1];
+    const item = await require('../api/_lib').sheet('get', { id });
+    item.item.data = { name: '2020 Lexus RX350', category: 'Foreign Used', power: 'Petrol', naira: 32e6 };
+    h.tgSent.length = 0;
+    await h.tapAs(sam, `f:${id}:2:0`);
+    assert.ok(sentTo(1).some((m) => /^Selling price for #/.test(m.text) && /Steps done by Sam/.test(m.text)));
+    assert.ok(sentTo(77).some((m) => /Zee will set the price/.test(m.text)));
+    assert.ok(!sentTo(77).some((m) => /Selling price/.test(m.text)));
+
+    // a price reply from staff is refused; /removestaff takes access away
+    await h.text('21m', sam, { reply_to_message: { text: `Selling price for #${id}` } });
+    assert.match(sentTo(77).at(-1).text, /Only Zee sets prices/);
+    await h.text('/removestaff 77');
+    h.tgSent.length = 0;
+    await h.text('/approve ' + id, sam);
+    assert.equal(sentTo(77).length, 0); // removed: ignored
   } finally { global.fetch = saved; }
 });

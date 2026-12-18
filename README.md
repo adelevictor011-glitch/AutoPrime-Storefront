@@ -22,7 +22,7 @@ run JavaScript) can read the inventory. Real visitors still get the live, auto-r
 | `template.html` | The site source. Tailwind is precompiled inline (no CDN); React + Babel load from CDN. Opens standalone too — without the build it just falls back to the runtime fetch. |
 | `build.js` | Deploy-time pre-render. Fetches the sheet, injects cars + structured data, writes `dist/index.html`. Fails safe: if the fetch errors, it still emits a working runtime-only site. |
 | `package.json` | Declares Node ≥18 and the `build` script. |
-| `vercel.json` | Sets `buildCommand: node build.js`, `outputDirectory: dist`, and the `/admin` rewrite. |
+| `vercel.json` | Sets `buildCommand: node build.js`, `outputDirectory: dist`. |
 | `robots.txt` | Allows Google + AI crawlers (GPTBot, ClaudeBot, PerplexityBot, …). Copied into `dist/` by the build. |
 | `sitemap.xml` | Single-URL sitemap. Copied into `dist/` by the build. |
 
@@ -42,6 +42,13 @@ inventory but keep the live app.
 The crawlable cards update on each deploy. To refresh automatically, create a Vercel
 **Deploy Hook** (Project → Settings → Git → Deploy Hooks) and ping its URL on a schedule
 (e.g. a free cron at cron-job.org nightly, or a Google Apps Script trigger on sheet edit).
+
+## Staff and security
+
+- **Staff.** Anyone who messages the bot privately sends you a *Make staff / Ignore* request. Staff can forward cars, tap Approve or send `/approve 14`, and answer condition, fuel and body. The price question then comes to you; only you set prices, list, and use `/sold /paid /agents /ask /digest /roundup`. `/staff` lists them, `/removestaff ID` removes one. Kept in the private **Staff** tab.
+- **Privacy (NDPA).** `/privacy` explains what is kept. `/forget 0803…` deletes a buyer's leads. Each night the Sheet script also deletes Lost/Sold leads untouched for 12 months.
+- **Secrets.** `AGENT_SECRET` (optional, letters and numbers) signs agent sessions; change it to sign every agent out without touching `CRON_SECRET`. After changing `CRON_SECRET`, redeploy, then open `/api/telegram?setup=<new secret>` once and update `SECRET` in the Sheet script's properties.
+- Agent photos upload through `/api/agent?a=photo` (3 MB each, 60 a day), never straight to Cloudinary. Applications: 3 a day per network (stored hashed). Wrong PINs lock an agent for 15 minutes and tell you.
 
 ## Set your domain
 

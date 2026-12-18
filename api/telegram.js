@@ -1,9 +1,10 @@
 // Telegram webhook for the car-scout bot.
 // Forward car posts here → they wait in the Inbox tab → daily pick → Approve → selling price → listed on the site.
-const { renderUrl, warm, tagFor, bandLabel, PAINT_PALETTE, sendPhotoSafe, env, FOLDER, parseNaira, tg, say, tgFileDataUri, sheet, gemini, cloudUpload, publicIdFromUrl, cloudDelete, rebuild, esc, fmtN, okSecret } = require('./_lib');
+const { here, chat, renderUrl, warm, tagFor, bandLabel, PAINT_PALETTE, sendPhotoSafe, env, FOLDER, parseNaira, tg, say, tgFileDataUri, sheet, gemini, cloudUpload, publicIdFromUrl, cloudDelete, rebuild, esc, fmtN, okSecret } = require('./_lib');
 const { runDigest, readOne } = require('./digest');
 const { getCsv, parseSheet, assignSlugs, SITE } = require('../build');
 const agentAdmin = require('./_agentadmin');
+const staff = require('./_staff');
 const { runRoundup } = require('./roundup');
 
 // Every command, once: fills Telegram's "/" menu (your chat only) and the /help list.
@@ -19,6 +20,9 @@ const COMMANDS = [
   ['pause', 'Stop an agent signing in: /pause TUNDE47'],
   ['resume', 'Let a paused agent back in: /resume TUNDE47'],
   ['resetpin', 'New PIN for an agent: /resetpin TUNDE47'],
+  ['staff', 'List staff who can help with the bot'],
+  ['removestaff', 'Take a staff member off: /removestaff ID'],
+  ['forget', 'Delete a buyer\'s data: /forget 0803…'],
   ['groupid', 'Send this inside a group to get its ID'],
 ];
 const HELP = `<b>How it works</b>
@@ -60,17 +64,22 @@ function stepMessage(id, d, i) {
     rows[rows.length - 1].push({ text: (o === guess ? '✓ ' : '') + o, callback_data: `f:${id}:${i}:${j}` });
   });
   return tg('sendMessage', {
-    chat_id: env('OWNER_CHAT_ID'), parse_mode: 'HTML',
+    chat_id: chat(), parse_mode: 'HTML',
     text: `<b>#${id} ${esc(d.name || '')}</b> · step ${i + 1} of ${STEPS.length + 1}\n${st.label}?` + (guess ? ` (✓ = my guess from the advert)` : ''),
     reply_markup: { inline_keyboard: rows },
   });
 }
 
-const askPrice = (id, d) => tg('sendMessage', {
-  chat_id: env('OWNER_CHAT_ID'),
-  text: `Selling price for #${id} ${d.name || ''}? (step ${STEPS.length + 1} of ${STEPS.length + 1}) Asking is ${d.naira ? fmtN(d.naira) : 'unknown'}. Reply with your price (e.g. 21.5m) or "same".`,
-  reply_markup: { force_reply: true, input_field_placeholder: '21.5m' },
-});
+// The price is always yours: when staff finish the steps, the question comes to your chat.
+async function askPrice(id, d) {
+  const by = here.getStore()?.staff;
+  await tg('sendMessage', {
+    chat_id: env('OWNER_CHAT_ID'),
+    text: `Selling price for #${id} ${d.name || ''}? (step ${STEPS.length + 1} of ${STEPS.length + 1}) Asking is ${d.naira ? fmtN(d.naira) : 'unknown'}.${by ? ` Steps done by ${by}: ${d.category}, ${d.power}, ${d.body}.` : ''} Reply with your price (e.g. 21.5m) or "same".`,
+    reply_markup: { force_reply: true, input_field_placeholder: '21.5m' },
+  });
+  if (by) return say(`✓ #${id} is ready. Zee will set the price and list it.`);
+}
 
 async function writeCopy(c, d, sell, imageB64) {
   const facts = `Advert:\n${c.text}\n\nConfirmed details:\nCar: ${d.name}\nCondition: ${d.category}\nFuel: ${d.power}\nBody type: ${d.body}\nSelling price: ${fmtN(sell)}`;
@@ -184,10 +193,27 @@ async function onMessage(m) {
   const approve = text.match(/^\/approve\s*#?(\d+)/);
   if (approve) return startSteps(approve[1]);
   if (/^\/approve/.test(text)) return say('Send /approve and the car\'s Inbox number, like /approve 14.');
+  if (/^\/staff\b/.test(text)) return staff.list();
+  if (/^\/removestaff/.test(text)) return staff.remove(text.split(/\s+/)[1]);
+  const forget = text.match(/^\/forget\s+(\+?[\d\s-]{7,})/);
+  if (forget) { const r = await sheet('forget', { phone: forget[1] }); return say(r.error ? 'The Sheet script needs redeploying first.' : `Deleted ${r.removed} lead(s) for that number.`); }
+  if (/^\/forget/.test(text)) return say('Send /forget and the buyer\'s phone number, like /forget 08031234567. It deletes their leads.');
   const agentCmd = /^\//.test(text) ? agentAdmin.command(text) : null;
   if (agentCmd) return agentCmd;
   if (isQuestion(m)) return answer(text.replace(/^\/ask\s*/, ''));
   if (/^\/digest/.test(text)) { const r = await runDigest(); if (!r.scanned) await say('Nothing new in the Inbox yet.'); return; }
+  return collect(m, true);
+}
+
+// Staff: forward cars, /approve, and the step buttons. Prices, listing, money and questions stay with you.
+async function onStaffMessage(m) {
+  const text = m.text || m.caption || '';
+  if (/^Selling price for #/.test(m.reply_to_message?.text || '')) return say('Only Zee sets prices.');
+  if (/^\/start|^\/help/.test(text)) return say(esc(staff.STAFF_HELP));
+  const approve = text.match(/^\/approve\s*#?(\d+)/);
+  if (approve) return startSteps(approve[1]);
+  if (/^\//.test(text)) return say('That one is for Zee only. You can forward cars and send /approve 14.');
+  if (isQuestion(m)) return say('Business questions are for Zee only.'); // answers come from costs and profit
   return collect(m, true);
 }
 
@@ -226,14 +252,16 @@ async function startSteps(id) {
   return stepMessage(id, d, 0);
 }
 
-async function onButton(q) {
+async function onButton(q, role = 'owner') {
   const [act, id, a, b] = String(q.data || '').split(':');
   // A slow step (reading the car, drawing the post) can outlast Telegram's wait, so it sends the same tap again.
   // That repeat can no longer be answered: skip it, the first run is still finishing the job.
   const fresh = await tg('answerCallbackQuery', { callback_query_id: q.id }).then(() => true, (e) => !/too old|query id is invalid/i.test(e.message));
   if (!fresh) return;
+  if (role === 'staff' && !['a', 'f', 'x'].includes(act)) return say('Only Zee can do that.');
   const msg = q.message;
   const mark = (label) => tg('editMessageReplyMarkup', { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: { inline_keyboard: [[{ text: label, callback_data: 'x' }]] } }).catch(() => {});
+  if (act === 'st') { await mark(id === 'ok' ? 'Made staff' : 'Ignored'); return staff.decide(a, id === 'ok'); } // staff request
   if (act === 'ag') { await mark(id === 'ok' ? 'Approving…' : 'Rejected'); return agentAdmin.decide(a, id === 'ok'); } // agent application
   if (act === 's') { await sheet('set', { items: [{ id, status: 'skipped' }] }); return mark('Skipped'); }
   if (act === 'a') { await mark('Approved'); return startSteps(id); }
@@ -294,11 +322,17 @@ module.exports = async (req, res) => {
       if (!menuSet) { menuSet = true; setMenu(); } // once per server start: the "/" menu is there without asking
       if (u.message) await onMessage(u.message);
       if (u.callback_query) await onButton(u.callback_query);
-    } // anyone else is ignored
+    } else if (u.message?.chat.type === 'private' || u.callback_query) {
+      const member = await staff.find(from.id);
+      if (member?.STATUS === 'active') {
+        await here.run({ chat: from.id, staff: member.NAME }, () => (u.message ? onStaffMessage(u.message) : onButton(u.callback_query, 'staff')));
+      } else if (u.message) await staff.request(from); // first message: ask you whether they're staff
+    }
   } catch (e) {
     // Always answer 200 so Telegram doesn't resend the same update in a loop.
-    console.error('telegram', JSON.stringify(u).slice(0, 300), e); // shows up in Vercel's logs too
-    await say('Something failed: ' + esc(e.message)).catch(() => {});
+    // type and ids only: message text can carry sellers' phone numbers
+    console.error('telegram', Object.keys(u).filter((k) => k !== 'update_id').join(), u.update_id, e);
+    await tg('sendMessage', { chat_id: from?.id || env('OWNER_CHAT_ID'), text: 'Something failed: ' + e.message }).catch(() => {});
   }
   res.end();
 };

@@ -71,7 +71,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid r
       <label for="a-area">Where you work from</label><input id="a-area" placeholder="e.g. Lekki, Lagos" maxlength="60">
       <label for="a-about">Tell us about your car sales experience</label><textarea id="a-about" maxlength="500" placeholder="Car groups you're in, cars you've sold, who you know…"></textarea>
       <input id="a-web" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <p class="small muted">We'll review your application and send your agent code and PIN on WhatsApp.</p>
+      <p class="small muted">We'll review your application and send your agent code and PIN on WhatsApp. See how we use your details: <a href="/privacy">privacy notice</a>.</p>
       <button class="btn full amber">Apply</button><p class="msg" role="status"></p>
     </form>
   </section>
@@ -100,7 +100,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid r
       <label for="b-car">Car they want</label><input id="b-car" list="carnames" maxlength="80" placeholder="Pick a car or type what they want">
       <datalist id="carnames"></datalist>
       <label for="b-note">Note (budget, timing…)</label><input id="b-note" maxlength="300">
-      <p></p><label class="check"><input type="checkbox" id="b-consent"> The buyer agreed to be contacted by Cars by Youni.</label>
+      <p></p><label class="check"><input type="checkbox" id="b-consent"> The buyer agreed to be contacted by Cars by Youni (<a href="/privacy">privacy notice</a>).</label>
       <p></p><button class="btn full">Add buyer</button><p class="msg" role="status"></p>
     </form>
     <div id="leads"></div>
@@ -292,16 +292,15 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid r
     e.preventDefault(); var f = e.target, files = Array.prototype.slice.call($('#c-photos').files, 0, 10);
     if (!files.length) return say(f, 'Add at least one photo.');
     busy(f, true); say(f, 'Uploading photos…', true);
-    api('sign').then(function (s) {
-      return Promise.all(files.map(function (file) {
+    // one at a time: each photo goes through the server, which keeps it in your agent folder
+    files.reduce(function (p, file) {
+      return p.then(function (urls) {
         return shrink(file).then(function (blob) {
-          var fd = new FormData();
-          fd.append('file', blob, 'car.jpg'); fd.append('api_key', s.apiKey); fd.append('timestamp', s.timestamp); fd.append('folder', s.folder); fd.append('signature', s.signature);
-          return fetch('https://api.cloudinary.com/v1_1/' + s.cloud + '/image/upload', { method: 'POST', body: fd }).then(function (r) { return r.json(); })
-            .then(function (d) { if (!d.secure_url) throw new Error('A photo failed to upload. Please try again.'); return d.secure_url; });
-        });
-      }));
-    }).then(function (urls) { return api('car', { text: $('#c-text').value, photos: urls }); })
+          return new Promise(function (ok) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.readAsDataURL(blob); });
+        }).then(function (uri) { return api('photo', { photo: uri }); }).then(function (d) { return urls.concat(d.url); });
+      });
+    }, Promise.resolve([]))
+    .then(function (urls) { return api('car', { text: $('#c-text').value, photos: urls }); })
       .then(function (d) { f.reset(); $('#thumbs').textContent = ''; say(f, 'Sent! It is car #' + d.id + '. We will review it.', true); })
       .catch(function (err) { say(f, err.message); }).then(function () { busy(f, false); });
   };
