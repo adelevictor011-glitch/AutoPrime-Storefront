@@ -67,6 +67,13 @@ function assignSlugs(cars) {
   });
 }
 
+// The page slug a car will have after the next build: its own row if the sheet already has it, else a new last row.
+function slugOf(cars, id, name) {
+  const i = cars.findIndex(c => String(c.id) === String(id));
+  const slugs = assignSlugs(i < 0 ? [...cars, { name }] : cars);
+  return slugs[i < 0 ? slugs.length - 1 : i];
+}
+
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
   .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // JSON inside <script>: escape "<" so a car name or description containing "</script>" can't end the tag (adverts are untrusted).
@@ -460,5 +467,5 @@ async function main() {
   console.log('[build] wrote dist/index.html' + (ok ? '' : ' (runtime fallback)'));
 }
 
-module.exports = { SITE, SHEET_CSV_URL, getCsv, dateKey, renderWeekPage, parseSheet, cleanImg, slugify, assignSlugs, priceLabel, carFacts, sized, renderCards, renderItemList, renderSeed, renderCarPage, renderSitemap };
+module.exports = { SITE, SHEET_CSV_URL, getCsv, dateKey, renderWeekPage, parseSheet, cleanImg, slugify, assignSlugs, slugOf, priceLabel, carFacts, sized, renderCards, renderItemList, renderSeed, renderCarPage, renderSitemap };
 if (require.main === module) main();

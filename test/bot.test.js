@@ -214,3 +214,11 @@ test('a re-sent button tap (query too old) is skipped quietly instead of "Someth
   assert.equal(sent.filter((m) => /Something failed/.test(m.text || '')).length, 0);
   assert.equal(sent.filter((m) => m.url === process.env.SHEET_SCRIPT_URL).length, 0); // nothing re-done
 });
+
+test('share link slug: same as the build gives, whether or not the sheet already has the new car', () => {
+  const { slugOf } = require('../build');
+  const cars = [{ id: 'CBY-1', name: 'Toyota Camry 2015' }];
+  assert.equal(slugOf(cars, 'CBY-2', 'Toyota Camry 2015'), 'toyota-camry-2015-2'); // not in the CSV yet
+  assert.equal(slugOf([...cars, { id: 'CBY-2', name: 'Toyota Camry 2015' }], 'CBY-2', 'Toyota Camry 2015'), 'toyota-camry-2015-2'); // already in it
+  assert.equal(slugOf([{ id: 'CBY-2', name: 'Lexus RX 350' }], 'CBY-2', 'Lexus RX 350'), 'lexus-rx-350'); // was "lexus-rx-350-2", a dead link
+});
