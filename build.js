@@ -347,6 +347,8 @@ const ACC_ICONS = {
   bolt: '<path d="M13 2L4 14h7l-1 8 10-12h-8z"/>',
   cable: '<path d="M4 3v5M8 3v5M3 8h6v3a3 3 0 0 1-6 0zM16 13v5M20 13v5M15 13h6v-2a3 3 0 0 0-6 0zM6 14v4a3 3 0 0 0 6 0V8a3 3 0 0 1 6 0"/>',
   wrench: '<path d="M3 6h12v6H3zM15 7.5h3v3h-3M18 9h3M6 12l-1 8h5l1-8"/>',
+  wheel: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M3.5 10.5l6 .8M20.5 10.5l-6 .8M12 14.5V21"/>',
+  mirror: '<path d="M4 7h12a4 4 0 0 1 4 4v2a5 5 0 0 1-5 5H8a4 4 0 0 1-4-4z"/><circle cx="15" cy="13" r="2.5"/>',
   triangle: '<path d="M12 3l10 17H2zM12 10v4M12 17h.01"/>',
   camera: '<rect x="3" y="7" width="18" height="12" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M9 7V4h6v3"/>',
   pin: '<path d="M12 22s7-7 7-12a7 7 0 1 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
