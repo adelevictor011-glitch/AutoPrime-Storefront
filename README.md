@@ -60,7 +60,8 @@ in `template.html` with your real domain. Optionally add `og-image.png` (1200×6
 - **Inventory:** edit the Google Sheet (columns: A=ID/RATE, B=Name, C=Price, D=Category,
   E=Power, F=Status, G=Image, H=Description, I=Video). Redeploy to refresh the crawlable snapshot.
 - **Accessories (`/accessories`):** edit `accessories.json`. Add `"price": 25000` (naira) to show a price and
-  `"image": "https://…"` for your own photo; without them the page shows "Price on request" and a drawn icon.
+  `"image": "https://…"` for a photo; without them the page shows "Price on request" and a drawn icon. The current
+  photos are free Unsplash examples: swap in your own when stock arrives.
   This repo is public, so never put supplier links, cost prices or margins in that file.
 - **Currency:** defaults to Naira (₦); USD toggle available.
 - **Design/new Tailwind classes:** the CSS is precompiled inline, so any *new* class added to
