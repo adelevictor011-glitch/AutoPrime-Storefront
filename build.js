@@ -370,15 +370,15 @@ function renderAccessoriesPage(items) {
   const desc = 'Seat covers, phone holders, seat gap fillers, floor mats, tyre inflators, jump starters, dash cams and car care for any car. Order on request from Cars by Youni.';
   const card = (p) => {
     const link = contactLink('Accessory: ' + p.name, `Hi Cars by Youni, I want to order: ${p.name}. My car: ${MODEL_BLANK}. Please confirm price, fit and delivery time.`);
-    return `<article class="item" id="${esc(p.id)}">${p.image ? `<img src="${esc(sized(p.image, 320))}" alt="${esc(p.name)}" loading="lazy">`
+    return `<article class="item" id="${esc(p.id)}">${p.image ? `<img src="${esc(sized(p.image, 800))}" alt="${esc(p.name)}" width="800" height="1000" loading="lazy">`
       : `<div class="pic"><svg viewBox="0 0 24 24" aria-hidden="true">${ACC_ICONS[p.icon] || ''}</svg></div>`}
-<div class="info"><h3>${esc(p.name)}</h3><p>${esc(p.text)}</p>
-<div class="buy"><b>${p.price > 0 ? '₦' + Number(p.price).toLocaleString('en-NG') : 'Price on request'}</b><a class="btn" href="${esc(link)}" rel="nofollow" aria-label="Order ${esc(p.name)}">Order</a></div></div></article>`;
+<h3>${esc(p.name)}</h3><p>${esc(p.text)}</p>
+<div class="buy"><span>${p.price > 0 ? '₦' + Number(p.price).toLocaleString('en-NG') : 'Price on request'}</span><a class="order" href="${esc(link)}" rel="nofollow" aria-label="Order ${esc(p.name)}">Order</a></div></article>`;
   };
   const groups = [...new Set(items.map((p) => p.group))];
   // Creative Commons photos must name the photographer and licence
   const licUrl = (l) => `https://creativecommons.org/licenses/${l.slice(3).toLowerCase().replace(' ', '/')}/`;
-  const credits = items.filter((p) => p.credit).map((p) => `<a href="${esc(p.credit.url)}">${esc(p.name)}</a> by ${esc(p.credit.by)} (<a href="${esc(licUrl(p.credit.license))}">${esc(p.credit.license)}</a>, cropped)`).join(', ');
+  const credits = items.filter((p) => p.credit).map((p) => `<a href="${esc(p.credit.url)}">${esc(p.name)}</a> by ${esc(p.credit.by)} (<a href="${esc(licUrl(p.credit.license))}">${esc(p.credit.license)}</a>, cropped and toned)`).join(', ');
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -393,45 +393,61 @@ function renderAccessoriesPage(items) {
 <meta property="og:image" content="${FALLBACK_IMG}">
 <meta name="theme-color" content="#0d0d0f">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,900&family=DM+Sans:wght@400;500;700;800&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,900&family=DM+Sans:wght@400;500&display=swap">
 <style>
-:root{--ink:#0d0d0f;--amber:#f5a623;--paper:#f6f5f2;--line:#e7e4de;--muted:#5f6670}
-*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:76px}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 'DM Sans',system-ui,sans-serif}
-h1,h2{font-family:'Fraunces',serif;font-style:italic;font-weight:900;line-height:1.1}h1{font-size:30px;margin:0 0 8px}h2{font-size:22px;margin:30px 0 12px}
-.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:14px 18px;background:rgba(246,245,242,.94);border-bottom:1px solid var(--line)}
-.top a{color:inherit}.brand{display:flex;align-items:center;gap:10px;flex:1;text-decoration:none;font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:18px}.brand b{color:var(--amber)}
-.top .cars{font-weight:700;font-size:13px;padding:10px 0}
-main{max-width:960px;margin:0 auto;padding:22px 18px}.muted{color:var(--muted);margin:0 0 16px;max-width:60ch}
-label{display:block;font-weight:700;font-size:13px;margin-bottom:6px}
-input{width:100%;max-width:360px;font:16px 'DM Sans',system-ui,sans-serif;padding:12px 14px;border:1px solid #cfcac2;border-radius:12px;background:#fff;color:var(--ink)}
-input:focus-visible,a:focus-visible{outline:3px solid #b06f00;outline-offset:2px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
-.item{display:flex;gap:14px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px}
-.item img,.pic{width:104px;height:104px;border-radius:14px;flex:none;object-fit:cover;background:var(--ink)}
-.pic{display:grid;place-items:center}.pic svg{width:42px;height:42px;fill:none;stroke:var(--amber);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.info{flex:1;min-width:0;display:flex;flex-direction:column}h3{font-size:16px;line-height:1.25;margin:0 0 4px}.item p{margin:0;font-size:14px;color:var(--muted)}
-.buy{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:12px}.buy b{font-size:14px}
-.btn{display:inline-block;background:var(--ink);color:#fff;border-radius:12px;padding:12px 18px;font-weight:800;font-size:13px;text-decoration:none}.btn.amber{background:var(--amber);color:var(--ink)}
-.how{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:30px}.how h2{margin-top:0}.how ol{margin:0 0 16px;padding-left:20px}
-.foot{color:var(--muted);font-size:12px;text-align:center;padding:30px 18px}.foot a{color:inherit}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+:root{--ink:#0d0d0f;--amber:#f5a623;--paper:#f6f5f2;--line:#d9d5cc;--muted:#5f6670;--gut:24px;--gap:88px}
+@media (min-width:760px){:root{--gut:48px;--gap:136px}}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:100px}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 'DM Sans',system-ui,sans-serif;overflow-x:hidden}
+h1,h2,h3{font-family:'Fraunces',Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(42px,6.4vw,84px);line-height:1.04}h2{font-size:clamp(32px,4vw,52px);line-height:1.1}h3{font-size:24px;line-height:1.25}
+a{color:inherit}a:focus-visible,input:focus-visible{outline:3px solid #b06f00;outline-offset:4px}
+.wrap{max-width:1320px;margin:0 auto;padding:0 var(--gut)}
+.top{position:sticky;top:0;z-index:5;background:var(--paper)}.top .wrap{display:flex;align-items:center;justify-content:space-between;min-height:80px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:20px}.brand b{color:var(--amber)}
+.cars{display:inline-flex;align-items:center;min-height:44px;font-size:15px;text-underline-offset:6px;text-decoration-thickness:1px}
+.hero{display:grid;gap:48px;padding-top:40px}
+.hero p{color:var(--muted);max-width:44ch;margin:28px 0 44px;font-size:17px}
+.hero img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;display:block}
+@media (min-width:900px){.hero{grid-template-columns:5fr 6fr;gap:80px;align-items:center;padding-top:32px}.hero img{aspect-ratio:1/1;max-height:640px}}
+label{display:block;font-size:15px;margin-bottom:4px}
+input{width:100%;max-width:400px;font:18px 'DM Sans',system-ui,sans-serif;padding:14px 0;border:0;border-bottom:1px solid var(--ink);border-radius:0;background:none;color:var(--ink)}input::placeholder{color:#74767b;opacity:1}
+.cats{display:flex;flex-wrap:wrap;gap:4px 36px;margin-top:64px;border-top:1px solid var(--line);padding-top:20px}.cats a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}.cats a:hover{text-decoration:underline;text-underline-offset:6px}
+.group{padding-top:var(--gap)}.group h2{margin-bottom:44px}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:88px 48px}
+.item{display:flex;flex-direction:column}
+.item img,.pic{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;background:#e9e6df;filter:saturate(.82);margin-bottom:28px}
+.pic{display:grid;place-items:center;background:var(--ink)}.pic svg{width:72px;height:72px;fill:none;stroke:var(--amber);stroke-width:1;stroke-linecap:round;stroke-linejoin:round}
+.item p{margin:10px 0 0;color:var(--muted);max-width:38ch}
+.buy{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:auto;padding-top:20px}
+.order{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 30px;border:1px solid var(--ink);text-decoration:none;font-weight:500;transition:background .25s,color .25s}.order:hover,.order:active{background:var(--ink);color:var(--paper)}
+@media (max-width:1023px){.row{grid-template-columns:repeat(2,1fr);gap:72px 32px}}
+@media (max-width:759px){.row{display:flex;gap:20px;margin:0 calc(var(--gut) * -1);padding:0 var(--gut) 8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:var(--gut);scrollbar-width:none}.row::-webkit-scrollbar{display:none}.item{flex:0 0 78%;scroll-snap-align:start}.group h2{margin-bottom:28px}.cats{flex-direction:column;gap:0}}
+.how{background:var(--ink);color:var(--paper);margin-top:var(--gap);padding:96px 0}.how ol{list-style:none;margin:56px 0;padding:0;display:grid;gap:36px}.how li{border-top:1px solid #44454a;padding-top:20px;max-width:40ch}
+@media (min-width:760px){.how{padding:136px 0}.how ol{grid-template-columns:repeat(3,1fr);gap:48px}}
+.how .order{border-color:var(--amber);background:var(--amber);color:var(--ink)}.how .order:hover{background:var(--paper)}
+.foot{color:var(--muted);font-size:13px;line-height:1.9;padding-top:56px;padding-bottom:72px}.foot p{margin:0 0 12px;max-width:90ch}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.order{transition:none}}
 </style>
 </head>
 <body>
-<header class="top"><a class="brand" href="/">${YMARK}<span>Cars by <b>Youni</b></span></a><a class="cars" href="/">See cars</a></header>
+<header class="top"><div class="wrap"><a class="brand" href="/">${YMARK}<span>Cars by <b>Youni</b></span></a><a class="cars" href="/">See cars</a></div></header>
 <main>
-<h1>Accessories for your car</h1>
-<p class="muted">For all car brands. Every item is sourced on request: we confirm the price, fit and delivery time with you before you pay. Pictures are examples, so the exact item may look different.</p>
+<div class="wrap">
+<section class="hero"><div><h1>Accessories for your car</h1>
+<p>For all car brands. Each piece is sourced on request, and we confirm the price, fit and delivery time before you pay.</p>
 <label for="model">Your car (optional)</label>
-<input id="model" autocomplete="off" maxlength="60" placeholder="e.g. Toyota Corolla 2015">
-${groups.map((g) => `<h2>${esc(g)}</h2><div class="grid">${items.filter((p) => p.group === g).map(card).join('')}</div>`).join('\n')}
-<section class="how"><h2>How ordering works</h2><ol><li>Tap Order and send us the message.</li><li>We reply with the price, a photo of the exact item and the delivery time.</li><li>You decide. Nothing is ordered until you agree.</li></ol>
-<a class="btn amber" href="${esc(contactLink('Accessory request', `Hi Cars by Youni, I'm looking for an accessory that isn't on your page. My car: ${MODEL_BLANK}. I need: `))}" rel="nofollow">Ask for something else</a></section>
+<input id="model" autocomplete="off" maxlength="60" placeholder="e.g. Toyota Corolla 2015"></div>
+<img src="${esc(sized('https://images.unsplash.com/photo-1761264889291-45dcd5c1e444', 1200))}" alt="Leather car interior with gear selector" width="1200" height="1200" fetchpriority="high"></section>
+<nav class="cats" aria-label="Accessory types">${groups.map((g) => `<a href="#${slugify(g)}">${esc(g)}</a>`).join('')}</nav>
+${groups.map((g) => `<section class="group" id="${slugify(g)}"><h2>${esc(g)}</h2><div class="row" role="group" aria-label="${esc(g)}">${items.filter((p) => p.group === g).map(card).join('')}</div></section>`).join('\n')}
+</div>
+<section class="how"><div class="wrap"><h2>How ordering works</h2><ol><li>Tap Order and send us the message.</li><li>We reply with the price, a photo of the exact item and the delivery time.</li><li>You decide. Nothing is ordered until you agree.</li></ol>
+<a class="order" href="${esc(contactLink('Accessory request', `Hi Cars by Youni, I'm looking for an accessory that isn't on your page. My car: ${MODEL_BLANK}. I need: `))}" rel="nofollow">Ask for something else</a></div></section>
 </main>
-<div class="foot">Cars by Youni &middot; a division of Made by Youni Ltd &middot; RC 9411546 &middot; <a href="/privacy">Privacy</a>${credits ? `<br>Photos: ${credits}. Others from Unsplash or drawn by us.` : ''}</div>
+<footer class="foot wrap"><p>Pictures are examples, so the exact item may look different.</p><p>Cars by Youni, a division of Made by Youni Ltd, RC 9411546. <a href="/privacy">Privacy</a></p>${credits ? `<p>Photos: ${credits}. Others from Unsplash or drawn by us.</p>` : ''}</footer>
 <script>${REF_SCRIPT}
 (function () {
-  var links = [].slice.call(document.querySelectorAll('a.btn')), blank = ${scriptJson(encodeURIComponent(MODEL_BLANK))}, input = document.getElementById('model');
+  var links = [].slice.call(document.querySelectorAll('a.order')), blank = ${scriptJson(encodeURIComponent(MODEL_BLANK))}, input = document.getElementById('model');
   var base = links.map(function (a) { return a.getAttribute('href') + (window.__REF__ ? encodeURIComponent('\\n(Ref: ' + window.__REF__ + ')') : ''); });
   function fill() {
     var car = input.value.trim();
