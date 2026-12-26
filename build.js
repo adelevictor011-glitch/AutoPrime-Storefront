@@ -421,14 +421,14 @@ input:focus-visible,a:focus-visible{outline:3px solid #b06f00;outline-offset:2px
 <header class="top"><a class="brand" href="/">${YMARK}<span>Cars by <b>Youni</b></span></a><a class="cars" href="/">See cars</a></header>
 <main>
 <h1>Accessories for your car</h1>
-<p class="muted">For all car brands. Every item is sourced on request: we confirm the price, fit and delivery time with you before you pay. Photos are examples, so the exact item may look different.</p>
+<p class="muted">For all car brands. Every item is sourced on request: we confirm the price, fit and delivery time with you before you pay. Pictures are examples, so the exact item may look different.</p>
 <label for="model">Your car (optional)</label>
 <input id="model" autocomplete="off" maxlength="60" placeholder="e.g. Toyota Corolla 2015">
 ${groups.map((g) => `<h2>${esc(g)}</h2><div class="grid">${items.filter((p) => p.group === g).map(card).join('')}</div>`).join('\n')}
 <section class="how"><h2>How ordering works</h2><ol><li>Tap Order and send us the message.</li><li>We reply with the price, a photo of the exact item and the delivery time.</li><li>You decide. Nothing is ordered until you agree.</li></ol>
 <a class="btn amber" href="${esc(contactLink('Accessory request', `Hi Cars by Youni, I'm looking for an accessory that isn't on your page. My car: ${MODEL_BLANK}. I need: `))}" rel="nofollow">Ask for something else</a></section>
 </main>
-<div class="foot">Cars by Youni &middot; a division of Made by Youni Ltd &middot; RC 9411546 &middot; <a href="/privacy">Privacy</a>${credits ? `<br>Photos: ${credits}. Others from Unsplash.` : ''}</div>
+<div class="foot">Cars by Youni &middot; a division of Made by Youni Ltd &middot; RC 9411546 &middot; <a href="/privacy">Privacy</a>${credits ? `<br>Photos: ${credits}. Others from Unsplash or drawn by us.` : ''}</div>
 <script>${REF_SCRIPT}
 (function () {
   var links = [].slice.call(document.querySelectorAll('a.btn')), blank = ${scriptJson(encodeURIComponent(MODEL_BLANK))}, input = document.getElementById('model');
