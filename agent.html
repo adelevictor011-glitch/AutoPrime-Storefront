@@ -71,7 +71,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid r
       <label for="a-area">Where you work from</label><input id="a-area" placeholder="e.g. Lekki, Lagos" maxlength="60">
       <label for="a-about">Tell us about your car sales experience</label><textarea id="a-about" maxlength="500" placeholder="Car groups you're in, cars you've sold, who you know…"></textarea>
       <input id="a-web" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <p class="small muted">We'll review your application and send your agent code and PIN on WhatsApp.</p>
+      <p class="small muted">We'll review your application and send your agent code and PIN on WhatsApp. See how we use your details: <a href="/privacy">privacy notice</a>.</p>
       <button class="btn full amber">Apply</button><p class="msg" role="status"></p>
     </form>
   </section>
@@ -100,7 +100,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid r
       <label for="b-car">Car they want</label><input id="b-car" list="carnames" maxlength="80" placeholder="Pick a car or type what they want">
       <datalist id="carnames"></datalist>
       <label for="b-note">Note (budget, timing…)</label><input id="b-note" maxlength="300">
-      <p></p><label class="check"><input type="checkbox" id="b-consent"> The buyer agreed to be contacted by Cars by Youni.</label>
+      <p></p><label class="check"><input type="checkbox" id="b-consent"> The buyer agreed to be contacted by Cars by Youni (<a href="/privacy">privacy notice</a>).</label>
       <p></p><button class="btn full">Add buyer</button><p class="msg" role="status"></p>
     </form>
     <div id="leads"></div>
@@ -193,9 +193,24 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid r
     });
   }
 
-  function share(c) {
-    if (navigator.share) return navigator.share({ title: c.name, text: c.caption }).catch(function () {});
-    location.href = 'https://wa.me/?text=' + encodeURIComponent(c.caption);
+  // WhatsApp: one tap opens a chat with the caption and your link filled in (the link's preview shows the post).
+  function toWhatsApp(c) { location.href = 'https://wa.me/?text=' + encodeURIComponent(c.caption); }
+  // Instagram / WhatsApp Status: copy the caption, then hand the post picture to the phone's share sheet.
+  // The picture is fetched when the list loads: phones only allow the share sheet straight after a tap.
+  function prefetch(c) {
+    if (!c.post || c.file) return;
+    c.file = fetch(c.post.replace('/f_auto/', '/f_jpg/')).then(function (r) { return r.blob(); })
+      .then(function (b) { c.ready = new File([b], c.name.replace(/[^\w]+/g, '-') + '.jpg', { type: 'image/jpeg' }); }).catch(function () {});
+  }
+  function toInstagram(c, btn) {
+    var say = function (t) { btn.textContent = t; setTimeout(function () { btn.textContent = 'Instagram / Status'; }, 2500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(c.caption).catch(function () {});
+    if (!c.ready) { prefetch(c); return say('Loading, tap again'); }
+    if (navigator.canShare && navigator.canShare({ files: [c.ready] })) {
+      say('Caption copied: paste it');
+      return navigator.share({ files: [c.ready] }).catch(function () {});
+    }
+    say('Caption copied'); window.open(c.post, '_blank'); // older phones: open the picture to save it
   }
   function copy(text, btn) {
     (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy link'; }, 1500); })
@@ -210,14 +225,16 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid r
       d.cars.forEach(function (c) { dl.appendChild(el('option', { value: c.name })); });
       if (!d.cars.length) box.appendChild(el('p', { 'class': 'muted', text: 'No cars for sale right now. Check back soon.' }));
       d.cars.forEach(function (c) {
+        prefetch(c);
         var cp = el('button', { 'class': 'btn ghost sm', text: 'Copy link' }); cp.onclick = function () { copy(c.link, cp); };
         box.appendChild(el('div', { 'class': 'card car' }, [
           c.image ? el('img', { src: c.image, alt: c.name, loading: 'lazy' }) : null,
           el('div', { 'class': 'info' }, [
             el('div', { 'class': 'name', text: c.name }), el('div', { 'class': 'price', text: c.price }), el('div', { 'class': 'small muted', text: c.facts }),
             el('div', { 'class': 'row', style: 'margin-top:10px' }, [
-              el('button', { 'class': 'btn amber sm', text: 'Share', on: function () { share(c); } }), cp,
-              c.post ? el('a', { 'class': 'btn ghost sm', href: c.post, target: '_blank', rel: 'noopener', text: 'Post image' }) : null,
+              el('button', { 'class': 'btn amber sm', text: 'WhatsApp', on: function () { toWhatsApp(c); } }),
+              c.post ? (function () { var b = el('button', { 'class': 'btn ghost sm', text: 'Instagram / Status' }); b.onclick = function () { toInstagram(c, b); }; return b; })() : null,
+              cp,
             ]),
           ]),
         ]));
@@ -275,16 +292,15 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid r
     e.preventDefault(); var f = e.target, files = Array.prototype.slice.call($('#c-photos').files, 0, 10);
     if (!files.length) return say(f, 'Add at least one photo.');
     busy(f, true); say(f, 'Uploading photos…', true);
-    api('sign').then(function (s) {
-      return Promise.all(files.map(function (file) {
+    // one at a time: each photo goes through the server, which keeps it in your agent folder
+    files.reduce(function (p, file) {
+      return p.then(function (urls) {
         return shrink(file).then(function (blob) {
-          var fd = new FormData();
-          fd.append('file', blob, 'car.jpg'); fd.append('api_key', s.apiKey); fd.append('timestamp', s.timestamp); fd.append('folder', s.folder); fd.append('signature', s.signature);
-          return fetch('https://api.cloudinary.com/v1_1/' + s.cloud + '/image/upload', { method: 'POST', body: fd }).then(function (r) { return r.json(); })
-            .then(function (d) { if (!d.secure_url) throw new Error('A photo failed to upload. Please try again.'); return d.secure_url; });
-        });
-      }));
-    }).then(function (urls) { return api('car', { text: $('#c-text').value, photos: urls }); })
+          return new Promise(function (ok) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.readAsDataURL(blob); });
+        }).then(function (uri) { return api('photo', { photo: uri }); }).then(function (d) { return urls.concat(d.url); });
+      });
+    }, Promise.resolve([]))
+    .then(function (urls) { return api('car', { text: $('#c-text').value, photos: urls }); })
       .then(function (d) { f.reset(); $('#thumbs').textContent = ''; say(f, 'Sent! It is car #' + d.id + '. We will review it.', true); })
       .catch(function (err) { say(f, err.message); }).then(function () { busy(f, false); });
   };

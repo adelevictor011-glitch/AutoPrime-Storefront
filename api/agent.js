@@ -1,6 +1,7 @@
 // The /agent page's API. One endpoint, ?a=<action>. Agents sign in with their code and PIN;
 // everything else needs that session, and only ever touches the agent's own leads, cars and commissions.
-const { env, sheet, tg, esc, cloudSign, FOLDER } = require('./_lib');
+const crypto = require('crypto');
+const { env, sheet, tg, esc, cloudUpload, FOLDER } = require('./_lib');
 const A = require('./_agents');
 const { getCsv, parseSheet, assignSlugs, priceLabel, carFacts, sized, SITE } = require('../build');
 
@@ -14,6 +15,11 @@ const today = () => lagosDay(Date.now());
 const cookie = (req) => (String(req.headers.cookie || '').match(/(?:^|;\s*)yc_agent=([^;]+)/) || [])[1];
 const owner = (text, extra = {}) => tg('sendMessage', { chat_id: env('OWNER_CHAT_ID'), text, parse_mode: 'HTML', disable_web_page_preview: true, ...extra }).catch(() => {});
 const log = (agent, action, detail) => sheet('append', { tab: 'Activity', row: { WHEN: now(), AGENT: agent, ACTION: action, DETAIL: A.clean(detail, 300) } }).catch(() => {});
+// Today's Activity rows for one agent (or one hashed network) and action: used for daily limits.
+const todays = async (agent, action) => A.objects((await sheet('rows', { tab: 'Activity' })).rows)
+  .filter((r) => r.AGENT === agent && r.ACTION === action && lagosDay(r.WHEN) === today()).length;
+// The network a request came from, hashed: raw IPs are never stored.
+const net = (req) => 'net:' + crypto.createHmac('sha256', env('CRON_SECRET')).update(String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()).digest('hex').slice(0, 12);
 const agents = async () => A.objects((await sheet('rows', { tab: 'Agents' })).rows);
 
 // The signed-in agent, or null. Paused agents and old PIN versions are signed out here.
@@ -28,12 +34,15 @@ const actions = {
   // ---- open to anyone ----
   async apply(req, res, b) {
     if (b.website) return send(res, 200, { ok: true }); // honeypot: bots fill every field
+    const who = net(req);
+    if ((await todays(who, 'apply')) >= 3) return fail(res, 429, 'Too many applications from this network today. Please try again tomorrow.');
     const name = A.clean(b.name, 60), phone = A.phone(b.phone), area = A.clean(b.area, 60), about = A.clean(b.about, 500);
     if (name.length < 2 || !phone) return fail(res, 400, 'Please give your name and a working phone number.');
     const all = await agents();
     if (all.some((a) => a.PHONE === phone && a.STATUS !== 'rejected')) return fail(res, 400, 'This number has already applied. We will reach out to you.');
     if (all.filter((a) => a.STATUS === 'pending').length >= 30) return fail(res, 429, 'Applications are closed for now. Please try again soon.');
     const code = A.makeCode(name, new Set(all.map((a) => a.CODE)));
+    log(who, 'apply', code);
     await sheet('append', { tab: 'Agents', row: { CODE: code, NAME: name, PHONE: phone, AREA: area, ABOUT: about, STATUS: 'pending', 'PIN VERSION': 0, FAILS: 0, APPLIED: now() } });
     await owner(`🧑‍💼 <b>New agent application</b>\n${esc(name)} · +${phone}${area ? ' · ' + esc(area) : ''}\n${esc(about || '(no note)')}`,
       { reply_markup: { inline_keyboard: [[{ text: '✅ Approve', callback_data: 'ag:ok:' + code }, { text: '✖ Reject', callback_data: 'ag:no:' + code }]] } });
@@ -47,11 +56,11 @@ const actions = {
     if (!a || !/^\d{6}$/.test(pin)) return bad();
     if (a.STATUS === 'paused') return fail(res, 403, 'Your account is paused. Please contact Cars by Youni.');
     if (a.STATUS !== 'active') return bad();
-    if (a['LOCKED UNTIL'] && new Date(a['LOCKED UNTIL']) > new Date()) return fail(res, 429, 'Too many wrong tries. Try again in an hour.');
+    if (a['LOCKED UNTIL'] && new Date(a['LOCKED UNTIL']) > new Date()) return fail(res, 429, 'Too many wrong tries. Try again in 15 minutes.');
     if (!A.checkPin(pin, a.PIN)) {
       const fails = (Number(a.FAILS) || 0) + 1;
-      await sheet('update', { tab: 'Agents', key: 'CODE', id: code, set: fails >= 5 ? { FAILS: 0, 'LOCKED UNTIL': new Date(Date.now() + 36e5).toISOString() } : { FAILS: fails } });
-      if (fails >= 5) { log(code, 'locked', '5 wrong PINs'); return fail(res, 429, 'Too many wrong tries. Try again in an hour.'); }
+      await sheet('update', { tab: 'Agents', key: 'CODE', id: code, set: fails >= 5 ? { FAILS: 0, 'LOCKED UNTIL': new Date(Date.now() + 9e5).toISOString() } : { FAILS: fails } });
+      if (fails >= 5) { log(code, 'locked', '5 wrong PINs'); owner(`🔒 Agent ${code} was locked for 15 minutes after 5 wrong PINs.`); return fail(res, 429, 'Too many wrong tries. Try again in 15 minutes.'); }
       return bad();
     }
     if (a.FAILS || a['LOCKED UNTIL']) await sheet('update', { tab: 'Agents', key: 'CODE', id: code, set: { FAILS: 0, 'LOCKED UNTIL': '' } });
@@ -122,16 +131,19 @@ const actions = {
     return send(res, 200, { ok: true });
   },
 
-  // Signature for uploading photos straight from the phone to Cloudinary (into this agent's own folder).
-  async sign(req, res, b, a) {
-    if ((await myCars(a.CODE)).filter((c) => c.day === today()).length >= A.LIMITS.cars) return fail(res, 429, `You can submit up to ${A.LIMITS.cars} cars a day.`);
-    const params = { folder: `${FOLDER}/agents/${a.CODE}`, timestamp: Math.floor(Date.now() / 1000) };
-    return send(res, 200, { ...params, signature: cloudSign(params), apiKey: env('CLOUDINARY_API_KEY'), cloud: env('CLOUDINARY_CLOUD_NAME') });
+  // One photo at a time, through us, so nobody can fill your Cloudinary: JPEG/PNG/WebP, 3 MB, a daily cap.
+  async photo(req, res, b, a) {
+    const uri = String(b.photo || '');
+    if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(uri) || uri.length > 3e6) return fail(res, 400, 'That photo could not be used. Try a JPG under 3 MB.');
+    if ((await todays(a.CODE, 'photo')) >= A.LIMITS.photos) return fail(res, 429, `You can upload up to ${A.LIMITS.photos} photos a day.`);
+    const url = (await cloudUpload(uri, `${FOLDER}/agents/${a.CODE}`, 'c_limit,w_1600')) + '.jpg'; // served as JPEG
+    log(a.CODE, 'photo', url.split('/').pop());
+    return send(res, 200, { url });
   },
 
   async car(req, res, b, a) {
     const text = A.clean(String(b.text || '').replace(/\r/g, ''), 1500);
-    const mine = new RegExp(`^https://res\\.cloudinary\\.com/${env('CLOUDINARY_CLOUD_NAME')}/image/upload/(?:v\\d+/)?${FOLDER}/agents/${a.CODE}/[\\w-]+\\.(?:jpe?g|png|webp|heic)$`, 'i');
+    const mine = new RegExp(`^https://res\\.cloudinary\\.com/${env('CLOUDINARY_CLOUD_NAME')}/image/upload/c_limit,w_1600/${FOLDER}/agents/${a.CODE}/[\\w-]+\\.(?:jpe?g|png|webp|heic)$`, 'i');
     const photos = Array.isArray(b.photos) ? b.photos.map(String) : [];
     if (text.length < 10) return fail(res, 400, 'Describe the car: make, model, year, price, location.');
     if (!photos.length || photos.length > 10 || !photos.every((p) => mine.test(p))) return fail(res, 400, 'Add 1 to 10 photos.');
@@ -159,7 +171,7 @@ module.exports = async (req, res) => {
   const a = String(req.query?.a || '');
   const fn = actions[a];
   if (!fn) return fail(res, 404, 'Unknown action.');
-  if (req.method !== (['me', 'cars', 'leads', 'sign', 'commissions'].includes(a) ? 'GET' : 'POST')) return fail(res, 405, 'Wrong method.');
+  if (req.method !== (['me', 'cars', 'leads', 'commissions'].includes(a) ? 'GET' : 'POST')) return fail(res, 405, 'Wrong method.');
   try {
     if (OPEN.has(a)) return await fn(req, res, req.body || {});
     const agent = await whoami(req);

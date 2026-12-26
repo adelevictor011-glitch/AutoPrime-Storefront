@@ -91,13 +91,15 @@ test('car box: Gemini 0-1000 [ymin,xmin,ymax,xmax] in, sane fractions out; nonse
   assert.equal(py('None'), '[0.08, 0.12, 0.92, 0.92]');
 });
 
-test('List it writes every Sheet1 column (a stray comment once dropped DESCRIPTION)', async () => {
+test('List it writes every Sheet1 column (a stray comment once dropped DESCRIPTION) and sends the share pack', async () => {
   const saved = global.fetch;
   let row;
+  const tgSent = [];
   const item = { id: 15, status: 'review', rate: 1460, data: { name: '2025 Toyota Camry SE', category: 'Foreign Used', power: 'Hybrid', body: 'Sedan', naira: 69e6, sell: 75e6, urls: ['https://res.cloudinary.com/c/image/upload/q_auto/carsbyyouni/15/a'], copy: { description: 'Deep blue hybrid.' }, paint: 'blue', mileage_km: 45000, location: 'Kaduna' } };
   global.fetch = async (url, o) => {
     if (url === process.env.SHEET_SCRIPT_URL) { const b = JSON.parse(o.body); if (b.action === 'list') row = b.row; return { ok: true, json: async () => (b.action === 'get' ? { item } : { ok: true }) }; }
     if (String(url).includes('api.cloudinary.com')) return { ok: true, json: async () => ({ public_id: 'carsbyyouni/15/post' }) };
+    if (String(url).includes('api.telegram.org')) tgSent.push({ url: String(url), ...JSON.parse(o?.body || '{}') });
     return { ok: true, json: async () => ({ ok: true, result: {} }) };
   };
   try {
@@ -106,6 +108,13 @@ test('List it writes every Sheet1 column (a stray comment once dropped DESCRIPTI
   } finally { global.fetch = saved; }
   for (const k of ['ID', 'NAME', 'PRICE', 'CATEGORY', 'POWER', 'BODY TYPE', 'STATUS', 'IMAGE', 'DESCRIPTION', 'DATE IN', 'MILEAGE', 'LOCATION']) assert.ok(row && row[k], `missing ${k}`);
   assert.match(row.IMAGE, /carsbyyouni\/15\/post,/); // branded post first
+  const pack = tgSent.find((m) => m.url.endsWith('/sendPhoto') && m.reply_markup);
+  assert.ok(pack, 'no share pack');
+  assert.match(pack.photo, /\/f_jpg\//); // Instagram wants a JPG
+  const [[wa], [copy, ig]] = pack.reply_markup.inline_keyboard;
+  assert.match(wa.url, /^https:\/\/wa\.me\/\?text=/);
+  assert.ok(copy.copy_text.text.length <= 256);
+  assert.equal(ig.url, 'https://www.instagram.com/');
 });
 
 test('car text from adverts cannot close the page script tags', () => {
@@ -186,4 +195,44 @@ test('/help fills the "/" menu in your chat with every command, and lists them',
   assert.ok(menu.body.commands.every((c) => /^[a-z0-9_]{1,32}$/.test(c.command) && c.description.length <= 256));
   const help = calls.find((c) => c.url.endsWith('/sendMessage') && /Commands/.test(c.body.text));
   assert.match(help.body.text, /\/sold: Mark a car sold/);
+});
+
+test('a re-sent button tap (query too old) is skipped quietly instead of "Something failed"', async () => {
+  const saved = global.fetch;
+  const sent = [];
+  global.fetch = async (url, o) => {
+    const b = JSON.parse(o?.body || '{}');
+    if (String(url).endsWith('/answerCallbackQuery')) return { ok: false, status: 400, json: async () => ({ ok: false, description: 'Bad Request: query is too old and response timeout expired or query ID is invalid' }) };
+    sent.push({ url: String(url), ...b });
+    return { ok: true, json: async () => ({ ok: true, result: {} }) };
+  };
+  const owner = { id: Number(process.env.OWNER_CHAT_ID), type: 'private' };
+  try {
+    const h = require('../api/telegram.js');
+    await h({ method: 'POST', headers: { 'x-telegram-bot-api-secret-token': process.env.CRON_SECRET }, body: { callback_query: { id: 'old', from: owner, data: 'a:30', message: { chat: owner, message_id: 2 } } } }, { status() { return this; }, json() {}, send() {}, end() {} });
+  } finally { global.fetch = saved; }
+  assert.equal(sent.filter((m) => /Something failed/.test(m.text || '')).length, 0);
+  assert.equal(sent.filter((m) => m.url === process.env.SHEET_SCRIPT_URL).length, 0); // nothing re-done
+});
+
+test('/api/cars: good CSV is cached for everyone; a Google error page is refused and never cached', async () => {
+  const real = global.fetch;
+  const call = async (reply) => {
+    global.fetch = async () => reply;
+    const out = { headers: {} };
+    const res = { setHeader: (k, v) => { out.headers[k] = v; }, status(c) { out.code = c; return res; }, send(b) { out.body = b; } };
+    await require('../api/cars')({}, res);
+    return out;
+  };
+  try {
+    const good = await call({ ok: true, text: async () => 'ID,NAME\n1,GAC GS3' });
+    assert.equal(good.code, 200);
+    assert.match(good.headers['Cache-Control'], /s-maxage=60/);
+    assert.match(good.body, /GAC GS3/);
+    for (const bad of [{ ok: false, status: 429, text: async () => '' }, { ok: true, text: async () => '<!DOCTYPE html><html>' }, { ok: true, text: async () => '' }]) {
+      const r = await call(bad);
+      assert.equal(r.code, 502);
+      assert.equal(r.headers['Cache-Control'], 'no-store');
+    }
+  } finally { global.fetch = real; }
 });

@@ -24,7 +24,8 @@ var AGENT_TABS = {
   Agents: ['CODE', 'NAME', 'PHONE', 'AREA', 'ABOUT', 'STATUS', 'PIN', 'PIN VERSION', 'FAILS', 'LOCKED UNTIL', 'APPLIED', 'APPROVED'],
   Leads: ['ID', 'AGENT', 'BUYER', 'PHONE', 'CAR', 'NOTE', 'STATUS', 'CONSENT', 'CREATED', 'UPDATED'],
   Commissions: ['ID', 'DATE', 'CAR', 'AGENT', 'ROLE', 'NET MARGIN', 'RATE', 'AMOUNT', 'STATUS', 'PAID ON'],
-  Activity: ['WHEN', 'AGENT', 'ACTION', 'DETAIL']
+  Activity: ['WHEN', 'AGENT', 'ACTION', 'DETAIL'],
+  Staff: ['ID', 'NAME', 'USERNAME', 'STATUS', 'ADDED']
 };
 
 function props_() { return PropertiesService.getScriptProperties(); }
@@ -66,6 +67,7 @@ function stampSold(e) {
 // ---------- 2. nightly 45-day archive ----------
 function dailyCleanup() {
   purgeInbox_();
+  forget_('');
   var sh = ss_().getSheetByName(INVENTORY), col = cols_(sh);
   var data = sh.getDataRange().getValues();
   var cutoff = Date.now() - SOLD_DAYS * 864e5, due = [];
@@ -125,6 +127,7 @@ function doPost(e) {
         case 'append': return out_(append_(b.tab, b.row || {}));
         case 'update': return out_(update_(b.tab, b.key, b.id, b.set || {}));
         case 'agentcars': return out_(agentCars_(b.code));
+        case 'forget': return out_(forget_(b.phone));
         default: return out_({ error: 'unknown action' });
       }
     } finally { lock.releaseLock(); }
@@ -225,6 +228,20 @@ function agentCars_(code) {
 }
 
 // Read-only copy of the tabs, so the bot can answer your questions (owner chat only).
+// Privacy: delete a buyer's leads by phone (/forget in the bot), or with no phone, closed leads
+// (Lost / Sold) untouched for 12 months. Agents' own records stay for payouts.
+function forget_(phone) {
+  var digits = String(phone || '').replace(/\D/g, ''), sh = agentTab_('Leads'), col = cols_(sh), rows = sh.getDataRange().getValues();
+  var cutoff = Date.now() - 365 * 864e5, n = 0;
+  for (var i = rows.length - 1; i > 0; i--) {
+    var p = String(rows[i][col['PHONE']]).replace(/\D/g, ''), st = String(rows[i][col['STATUS']]).toLowerCase();
+    var hit = digits ? digits.length >= 7 && p.slice(-10) === digits.slice(-10)
+                     : (st === 'lost' || st === 'sold') && new Date(rows[i][col['UPDATED']]).getTime() < cutoff;
+    if (hit) { sh.deleteRow(i + 1); n++; }
+  }
+  return { ok: true, removed: n };
+}
+
 function snapshot_() {
   function tab(name, last) {
     var sh = ss_().getSheetByName(name);
