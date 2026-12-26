@@ -2,7 +2,7 @@
 // Forward car posts here → they wait in the Inbox tab → daily pick → Approve → selling price → listed on the site.
 const { here, chat, renderUrl, warm, tagFor, bandLabel, PAINT_PALETTE, sendPhotoSafe, env, FOLDER, parseNaira, tg, say, tgFileDataUri, sheet, gemini, cloudUpload, publicIdFromUrl, cloudDelete, rebuild, esc, fmtN, okSecret } = require('./_lib');
 const { runDigest, readOne } = require('./digest');
-const { getCsv, parseSheet, assignSlugs, SITE } = require('../build');
+const { getCsv, parseSheet, slugOf, SITE } = require('../build');
 const agentAdmin = require('./_agentadmin');
 const staff = require('./_staff');
 const { runRoundup } = require('./roundup');
@@ -147,17 +147,17 @@ async function listCar(id) {
   });
   await rebuild();
   await say(`✅ <b>#${id} ${esc(d.name)}</b> is on the site at ${fmtN(d.sell)}. Pages refresh in a few minutes.`);
-  await sharePack(d, post);
+  await sharePack(id, d, post);
   // If the sheet copied the photos to Drive (PHOTOS = drive), drop the Cloudinary copies to stay on the free plan.
   if (String(listed.images || '').includes('drive.google.com')) await cloudDelete(d.urls.map(publicIdFromUrl).filter(Boolean)).catch(() => {});
 }
 
 // After listing: the post with one-tap buttons. WhatsApp opens with the caption and the car's page link
 // (whose preview is the post). Instagram can't be pre-filled from a link, so: save photo, Copy caption, Open Instagram.
-async function sharePack(d, post) {
+async function sharePack(id, d, post) {
   let link = SITE;
   try { // the car's page address, worked out the way the next build will name it
-    link = `${SITE}/showroom/${assignSlugs([...parseSheet(await getCsv()).cars, { name: d.name }]).pop()}`;
+    link = `${SITE}/showroom/${slugOf(parseSheet(await getCsv()).cars, 'CBY-' + id, d.name)}`;
   } catch { /* fall back to the showroom */ }
   const wa = `${d.copy?.whatsapp || d.name}\n\nPhotos and price: ${link}`;
   const ig = `${d.copy?.whatsapp || d.name}\n\nDM us or tap the link in our bio. #carsbyyouni #carsforsale #lagoscars`.slice(0, 256);
