@@ -530,6 +530,7 @@ html, body { overflow-x: clip; }
                 zap: "M13 2L3 14h9l-1 8 10-12h-9l1-8z",
                 credit: "M3 10h18M7 15h.01M11 15h.01M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z",
                 search: "M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z",
+                bag: "M5 8h14l1 13H4L5 8zM8 8V7a4 4 0 0 1 8 0v1",
                 play: "M5 3l14 9-14 9V3z",
                 info: "M12 16v-4m0-4h.01M22 12A10 10 0 1112 2a10 10 0 0110 12z",
                 x: "M18 6L6 18M6 6l12 12",
@@ -937,6 +938,7 @@ html, body { overflow-x: clip; }
                                 <a href="#request" className="hover:text-blue-600 transition">Sourcing</a>
                                 <a href="#trade-in" className="hover:text-blue-600 transition">Trade-in</a>
                                 <a href="#financing" className="hover:text-blue-600 transition">Financing</a>
+                                <a href="/accessories" className="hover:text-blue-600 transition">Shop</a>
                             </div>
                             <div className="flex items-center gap-1.5 md:gap-2 bg-slate-100 p-1 md:p-1.5 rounded-[0.8rem] md:rounded-[1rem]">
                                 <button onClick={() => setCurrency('USD')} className={`px-3 md:px-4 py-1.5 rounded-[0.6rem] md:rounded-[0.7rem] text-[11px] md:text-[10px] font-black transition-all ${currency === 'USD' ? 'bg-amber text-ink shadow-md' : 'text-slate-400 hover:text-slate-600'}`}>USD</button>
@@ -958,6 +960,10 @@ html, body { overflow-x: clip; }
                         <a href="#financing" className="relative flex flex-col items-center gap-1 text-slate-400 hover:text-blue-600 transition-colors">
                             <Icon name="credit" className="w-5 h-5"/>
                             <span className="text-[11px] font-black uppercase tracking-widest">Finance</span>
+                        </a>
+                        <a href="/accessories" className="relative flex flex-col items-center gap-1 text-slate-400 hover:text-blue-600 transition-colors">
+                            <Icon name="bag" className="w-5 h-5"/>
+                            <span className="text-[11px] font-black uppercase tracking-widest">Shop</span>
                         </a>
                     </nav>
 
@@ -1100,7 +1106,7 @@ html, body { overflow-x: clip; }
                             Cars by Youni • Vehicle Sourcing & Nationwide Delivery • DMS v5.1.0
                         </p>
                         <p className="text-slate-500 text-[11px] font-bold uppercase tracking-[0.3em] md:tracking-[0.4em]">A division of Made by Youni Ltd • RC 9411546 • Live inventory · Nationwide delivery active</p>
-                        <p className="mt-4"><a href="/agent" className="text-ink text-[11px] font-black uppercase tracking-[0.3em] underline">Sell cars with us: become an agent</a> · <a href="/privacy" className="text-ink text-[11px] font-black uppercase tracking-[0.3em] underline">Privacy</a></p>
+                        <p className="mt-4"><a href="/accessories" className="text-ink text-[11px] font-black uppercase tracking-[0.3em] underline">Car accessories</a> · <a href="/agent" className="text-ink text-[11px] font-black uppercase tracking-[0.3em] underline">Sell cars with us: become an agent</a> · <a href="/privacy" className="text-ink text-[11px] font-black uppercase tracking-[0.3em] underline">Privacy</a></p>
                     </footer>
                 </div>
             );
