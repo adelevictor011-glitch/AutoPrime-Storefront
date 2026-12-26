@@ -10,6 +10,7 @@ test('accessories page lists every product with a WhatsApp order link', () => {
   for (const p of items) assert.ok(html.includes(`id="${p.id}"`) && html.includes(encodeURIComponent(p.name)), p.id);
   assert.equal(html.match(/<svg viewBox="0 0 24 24" aria-hidden="true"><\/svg>/), null); // every icon name exists
   assert.ok(!html.includes('undefined'));
+  for (const p of items) if (/wikimedia/.test(p.image)) assert.ok(p.credit && html.includes(p.credit.by) && html.includes('creativecommons.org/licenses/by'), p.id); // licence needs credit
   assert.ok(html.includes('jump-cables') && html.includes('jump-starter')); // cables and the battery kit are separate products
 });
 
@@ -19,6 +20,6 @@ test('accessory price shows when set, and text is escaped', () => {
 });
 
 test('the public product file never carries cost or supplier data', () => {
-  const allowed = ['id', 'group', 'icon', 'name', 'text', 'price', 'image'];
+  const allowed = ['id', 'group', 'icon', 'name', 'text', 'price', 'image', 'credit'];
   for (const p of items) assert.deepEqual(Object.keys(p).filter((k) => !allowed.includes(k)), []);
 });
