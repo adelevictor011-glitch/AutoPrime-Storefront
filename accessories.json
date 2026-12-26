@@ -1,0 +1,14 @@
+[
+  { "id": "key-cover", "group": "Fits your GAC", "icon": "key", "name": "GAC key cover and holder", "text": "Protects your smart key from drops and scratches. Pick TPU or a metal and leather style.", "fit": true },
+  { "id": "floor-mats", "group": "Fits your GAC", "icon": "mat", "name": "All-weather floor and boot mats", "text": "Raised edges hold mud and rain water, then rinse clean. Cut for your GAC model.", "fit": true },
+  { "id": "screen-protector", "group": "Fits your GAC", "icon": "screen", "name": "Dashboard screen protector", "text": "Tempered glass for the centre screen, sized to your model and year.", "fit": true },
+  { "id": "tyre-inflator", "group": "Road emergency", "icon": "gauge", "name": "Digital tyre inflator pump", "text": "Set the pressure, press start, and top up a soft tyre at home or by the roadside." },
+  { "id": "jump-starter", "group": "Road emergency", "icon": "bolt", "name": "Jump starter pack", "text": "Starts a car with a flat battery without a second car. Also charges phones." },
+  { "id": "emergency-kit", "group": "Road emergency", "icon": "triangle", "name": "Roadside emergency kit", "text": "Warning triangle, reflective vest, tow rope and torch in one bag for your boot." },
+  { "id": "dash-cam", "group": "Tech and security", "icon": "camera", "name": "Front and rear dash cam", "text": "Records the road ahead and behind, so you have video if there is a dispute." },
+  { "id": "tracker-tag", "group": "Tech and security", "icon": "pin", "name": "Smart tracker tag", "text": "Helps you find keys, bags or a parked car using Apple Find My or Google Find Hub. It relies on nearby phones, so it does not replace a live GPS tracker." },
+  { "id": "rear-screens", "group": "Comfort", "icon": "tv", "name": "Rear seat entertainment screens", "text": "Android touch screens that mount behind the front headrests, for children and long trips.", "fit": true },
+  { "id": "sunshade", "group": "Comfort", "icon": "sun", "name": "Windscreen sunshade", "text": "Keeps the cabin cooler and shields the dashboard when you park in the sun.", "fit": true },
+  { "id": "car-vacuum", "group": "Car care", "icon": "vacuum", "name": "Cordless car vacuum", "text": "Small, rechargeable, and reaches sand and crumbs between the seats." },
+  { "id": "wash-kit", "group": "Car care", "icon": "drop", "name": "Wash and detailing kit", "text": "Microfibre cloths, wash mitt and brushes for the body, wheels and interior." }
+]

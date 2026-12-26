@@ -334,10 +334,104 @@ ${sections || '<p>New cars are on the way. Check back soon.</p>'}
 </html>`;
 }
 
+// ---- /accessories: products live in accessories.json (add "price": 25000 to show a price, "image": "https://..." for a photo) ----
+const GAC_MODELS = ['GS3', 'GS3 Emzoom', 'GS4', 'Emkoo', 'GS5', 'GS8', 'GA3S', 'GA4', 'Empow', 'M8 / GN8', 'Another car'];
+const MODEL_BLANK = '[add your model and year]'; // the page swaps this for the car the buyer picks
+const ACC_ICONS = {
+  key: '<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v4M15 12v3"/>',
+  mat: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h8"/>',
+  screen: '<rect x="2" y="5" width="20" height="13" rx="2"/><path d="M6 14l5-5M11 14l3-3"/>',
+  gauge: '<path d="M4 18a9 9 0 1 1 16 0M12 14l4-5"/><circle cx="12" cy="14" r="1.5"/>',
+  bolt: '<path d="M13 2L4 14h7l-1 8 10-12h-8z"/>',
+  triangle: '<path d="M12 3l10 17H2zM12 10v4M12 17h.01"/>',
+  camera: '<rect x="3" y="7" width="18" height="12" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M9 7V4h6v3"/>',
+  pin: '<path d="M12 22s7-7 7-12a7 7 0 1 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+  tv: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8M10 8l4 2-4 2z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+  vacuum: '<path d="M3 20l6-6M8 9l7 7 5-5a5 5 0 0 0-7-7zM2 17l5 5"/>',
+  drop: '<path d="M12 3s7 7 7 12a7 7 0 0 1-14 0c0-5 7-12 7-12zM9 15a3 3 0 0 0 3 3"/>',
+};
+
+function renderAccessoriesPage(items) {
+  const title = 'Car accessories for GAC owners in Lagos';
+  const desc = 'Key covers, floor mats, tyre inflators, jump starters, dash cams, rear screens and car care for GAC cars. Order on request from Cars by Youni.';
+  const card = (p) => {
+    const link = contactLink('Accessory: ' + p.name, `Hi Cars by Youni, I want the ${p.name}. My car: ${MODEL_BLANK}. Please confirm price, fit and delivery time.`);
+    return `<article class="item" id="${esc(p.id)}">${p.image ? `<img src="${esc(sized(p.image, 600))}" alt="${esc(p.name)}" loading="lazy">`
+      : `<div class="pic"><svg viewBox="0 0 24 24" aria-hidden="true">${ACC_ICONS[p.icon] || ''}</svg></div>`}
+<div class="info"><h3>${esc(p.name)}</h3><p>${esc(p.text)}</p>${p.fit ? '<p class="fit">We check the fit for your model first</p>' : ''}
+<div class="buy"><b>${p.price > 0 ? '₦' + Number(p.price).toLocaleString('en-NG') : 'Price on request'}</b><a class="btn" href="${esc(link)}" rel="nofollow" aria-label="Order ${esc(p.name)}">Order</a></div></div></article>`;
+  };
+  const groups = [...new Set(items.map((p) => p.group))];
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${title} | Cars by Youni</title>
+<meta name="description" content="${esc(desc)}">
+<link rel="canonical" href="${SITE}/accessories">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${SITE}/accessories">
+<meta property="og:image" content="${FALLBACK_IMG}">
+<meta name="theme-color" content="#0d0d0f">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,900&family=DM+Sans:wght@400;500;700;800&display=swap">
+<style>
+:root{--ink:#0d0d0f;--amber:#f5a623;--paper:#f6f5f2;--line:#e7e4de;--muted:#5f6670}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:76px}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 'DM Sans',system-ui,sans-serif}
+h1,h2{font-family:'Fraunces',serif;font-style:italic;font-weight:900;line-height:1.1}h1{font-size:30px;margin:0 0 8px}h2{font-size:22px;margin:30px 0 12px}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:14px 18px;background:rgba(246,245,242,.94);border-bottom:1px solid var(--line)}
+.top a{color:inherit}.brand{display:flex;align-items:center;gap:10px;flex:1;text-decoration:none;font-family:'Fraunces',serif;font-style:italic;font-weight:900;font-size:18px}.brand b{color:var(--amber)}
+.top .cars{font-weight:700;font-size:13px;padding:10px 0}
+main{max-width:960px;margin:0 auto;padding:22px 18px}.muted{color:var(--muted);margin:0 0 16px;max-width:60ch}
+label{display:block;font-weight:700;font-size:13px;margin-bottom:6px}
+select{width:100%;max-width:360px;font:16px 'DM Sans',system-ui,sans-serif;padding:12px 14px;border:1px solid #cfcac2;border-radius:12px;background:#fff;color:var(--ink)}
+select:focus-visible,a:focus-visible{outline:3px solid #b06f00;outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
+.item{display:flex;gap:14px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px}
+.item img,.pic{width:84px;height:84px;border-radius:14px;flex:none;object-fit:cover;background:var(--ink)}
+.pic{display:grid;place-items:center}.pic svg{width:42px;height:42px;fill:none;stroke:var(--amber);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.info{flex:1;min-width:0;display:flex;flex-direction:column}h3{font-size:16px;line-height:1.25;margin:0 0 4px}.item p{margin:0;font-size:14px;color:var(--muted)}.item .fit{color:var(--ink);font-weight:700;font-size:13px;margin-top:6px}
+.buy{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:12px}.buy b{font-size:14px}
+.btn{display:inline-block;background:var(--ink);color:#fff;border-radius:12px;padding:12px 18px;font-weight:800;font-size:13px;text-decoration:none}.btn.amber{background:var(--amber);color:var(--ink)}
+.how{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:30px}.how h2{margin-top:0}.how ol{margin:0 0 16px;padding-left:20px}
+.foot{color:var(--muted);font-size:12px;text-align:center;padding:30px 18px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="/">${YMARK}<span>Cars by <b>Youni</b></span></a><a class="cars" href="/">See cars</a></header>
+<main>
+<h1>Accessories for your GAC</h1>
+<p class="muted">Pick your car, then tap Order. Every item is sourced on request: we confirm the price, fit and delivery time with you before you pay.</p>
+<label for="model">Your car</label>
+<select id="model"><option value="">Choose your GAC model</option>${GAC_MODELS.map((m) => `<option>${esc(m)}</option>`).join('')}</select>
+${groups.map((g) => `<h2>${esc(g)}</h2><div class="grid">${items.filter((p) => p.group === g).map(card).join('')}</div>`).join('\n')}
+<section class="how"><h2>How ordering works</h2><ol><li>Tap Order and send us the message.</li><li>We reply with the price, a photo of the exact item and the delivery time.</li><li>You decide. Nothing is ordered until you agree.</li></ol>
+<a class="btn amber" href="${esc(contactLink('Accessory request', `Hi Cars by Youni, I'm looking for an accessory that isn't on your page. My car: ${MODEL_BLANK}. I need: `))}" rel="nofollow">Ask for something else</a></section>
+</main>
+<div class="foot">Cars by Youni &middot; a division of Made by Youni Ltd &middot; RC 9411546<br>Independent seller. GAC and model names only show which cars an item fits. &middot; <a href="/privacy" style="color:inherit">Privacy</a></div>
+<script>${REF_SCRIPT}
+(function () {
+  var links = [].slice.call(document.querySelectorAll('a.btn')), blank = ${scriptJson(encodeURIComponent(MODEL_BLANK))}, sel = document.getElementById('model');
+  var base = links.map(function (a) { return a.getAttribute('href') + (window.__REF__ ? encodeURIComponent('\\n(Ref: ' + window.__REF__ + ')') : ''); });
+  function fill() {
+    var car = sel.value === 'Another car' ? '' : sel.value;
+    links.forEach(function (a, i) { a.href = car ? base[i].replace(blank, encodeURIComponent('GAC ' + car)) : base[i]; });
+  }
+  sel.onchange = fill; fill();
+})();</script>
+</body>
+</html>`;
+}
+
 function renderSitemap(slugs) {
   const today = new Date().toISOString().slice(0, 10);
   const urls = [`  <url><loc>${SITE}/</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>`]
     .concat([`  <url><loc>${SITE}/best-cars-this-week</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>`])
+    .concat([`  <url><loc>${SITE}/accessories</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>`])
     .concat(slugs.map(s => `  <url><loc>${SITE}/showroom/${s}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>`));
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
 }
@@ -442,6 +536,8 @@ async function main() {
     console.log('[build] wrote best-cars-this-week');
   }
 
+  fs.writeFileSync(path.join(OUT_DIR, 'accessories.html'), renderAccessoriesPage(require('./accessories.json')));
+
   // sitemap: homepage + every car page (fallback to the static file if the build has no data)
   if (ok && cars.length) {
     fs.writeFileSync(path.join(OUT_DIR, 'sitemap.xml'), renderSitemap(slugs));
@@ -460,5 +556,5 @@ async function main() {
   console.log('[build] wrote dist/index.html' + (ok ? '' : ' (runtime fallback)'));
 }
 
-module.exports = { SITE, SHEET_CSV_URL, getCsv, dateKey, renderWeekPage, parseSheet, cleanImg, slugify, assignSlugs, priceLabel, carFacts, sized, renderCards, renderItemList, renderSeed, renderCarPage, renderSitemap };
+module.exports = { SITE, SHEET_CSV_URL, getCsv, dateKey, renderWeekPage, renderAccessoriesPage, parseSheet, cleanImg, slugify, assignSlugs, priceLabel, carFacts, sized, renderCards, renderItemList, renderSeed, renderCarPage, renderSitemap };
 if (require.main === module) main();
