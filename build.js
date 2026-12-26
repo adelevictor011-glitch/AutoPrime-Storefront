@@ -376,6 +376,9 @@ function renderAccessoriesPage(items) {
 <div class="buy"><b>${p.price > 0 ? '₦' + Number(p.price).toLocaleString('en-NG') : 'Price on request'}</b><a class="btn" href="${esc(link)}" rel="nofollow" aria-label="Order ${esc(p.name)}">Order</a></div></div></article>`;
   };
   const groups = [...new Set(items.map((p) => p.group))];
+  // Creative Commons photos must name the photographer and licence
+  const licUrl = (l) => `https://creativecommons.org/licenses/${l.slice(3).toLowerCase().replace(' ', '/')}/`;
+  const credits = items.filter((p) => p.credit).map((p) => `<a href="${esc(p.credit.url)}">${esc(p.name)}</a> by ${esc(p.credit.by)} (<a href="${esc(licUrl(p.credit.license))}">${esc(p.credit.license)}</a>, cropped)`).join(', ');
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -410,7 +413,7 @@ input:focus-visible,a:focus-visible{outline:3px solid #b06f00;outline-offset:2px
 .buy{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:12px}.buy b{font-size:14px}
 .btn{display:inline-block;background:var(--ink);color:#fff;border-radius:12px;padding:12px 18px;font-weight:800;font-size:13px;text-decoration:none}.btn.amber{background:var(--amber);color:var(--ink)}
 .how{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:30px}.how h2{margin-top:0}.how ol{margin:0 0 16px;padding-left:20px}
-.foot{color:var(--muted);font-size:12px;text-align:center;padding:30px 18px}
+.foot{color:var(--muted);font-size:12px;text-align:center;padding:30px 18px}.foot a{color:inherit}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
@@ -425,7 +428,7 @@ ${groups.map((g) => `<h2>${esc(g)}</h2><div class="grid">${items.filter((p) => p
 <section class="how"><h2>How ordering works</h2><ol><li>Tap Order and send us the message.</li><li>We reply with the price, a photo of the exact item and the delivery time.</li><li>You decide. Nothing is ordered until you agree.</li></ol>
 <a class="btn amber" href="${esc(contactLink('Accessory request', `Hi Cars by Youni, I'm looking for an accessory that isn't on your page. My car: ${MODEL_BLANK}. I need: `))}" rel="nofollow">Ask for something else</a></section>
 </main>
-<div class="foot">Cars by Youni &middot; a division of Made by Youni Ltd &middot; RC 9411546 &middot; <a href="/privacy" style="color:inherit">Privacy</a></div>
+<div class="foot">Cars by Youni &middot; a division of Made by Youni Ltd &middot; RC 9411546 &middot; <a href="/privacy">Privacy</a>${credits ? `<br>Photos: ${credits}. Others from Unsplash.` : ''}</div>
 <script>${REF_SCRIPT}
 (function () {
   var links = [].slice.call(document.querySelectorAll('a.btn')), blank = ${scriptJson(encodeURIComponent(MODEL_BLANK))}, input = document.getElementById('model');
