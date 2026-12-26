@@ -346,7 +346,9 @@ async function getCsv() {
   if (process.env.YC_LOCAL_CSV) return fs.readFileSync(process.env.YC_LOCAL_CSV, 'utf8');
   const res = await fetch(`${SHEET_CSV_URL}&t=${Date.now()}`);
   if (!res.ok) throw new Error('sheet fetch ' + res.status);
-  return await res.text();
+  const text = await res.text();
+  if (/^\s*(<|$)/.test(text)) throw new Error('sheet returned a web page or nothing, not CSV'); // Google's error pages can arrive as 200
+  return text;
 }
 
 // Compile the page's JSX once at deploy, so phones skip downloading and running Babel in the browser.

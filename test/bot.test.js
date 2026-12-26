@@ -214,3 +214,25 @@ test('a re-sent button tap (query too old) is skipped quietly instead of "Someth
   assert.equal(sent.filter((m) => /Something failed/.test(m.text || '')).length, 0);
   assert.equal(sent.filter((m) => m.url === process.env.SHEET_SCRIPT_URL).length, 0); // nothing re-done
 });
+
+test('/api/cars: good CSV is cached for everyone; a Google error page is refused and never cached', async () => {
+  const real = global.fetch;
+  const call = async (reply) => {
+    global.fetch = async () => reply;
+    const out = { headers: {} };
+    const res = { setHeader: (k, v) => { out.headers[k] = v; }, status(c) { out.code = c; return res; }, send(b) { out.body = b; } };
+    await require('../api/cars')({}, res);
+    return out;
+  };
+  try {
+    const good = await call({ ok: true, text: async () => 'ID,NAME\n1,GAC GS3' });
+    assert.equal(good.code, 200);
+    assert.match(good.headers['Cache-Control'], /s-maxage=60/);
+    assert.match(good.body, /GAC GS3/);
+    for (const bad of [{ ok: false, status: 429, text: async () => '' }, { ok: true, text: async () => '<!DOCTYPE html><html>' }, { ok: true, text: async () => '' }]) {
+      const r = await call(bad);
+      assert.equal(r.code, 502);
+      assert.equal(r.headers['Cache-Control'], 'no-store');
+    }
+  } finally { global.fetch = real; }
+});

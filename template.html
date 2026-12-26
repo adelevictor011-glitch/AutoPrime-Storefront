@@ -521,7 +521,6 @@ html, body { overflow-x: clip; }
         };
         const WHATSAPP_NUMBER = "2349122503132"; // unchanged — swap if MBY uses a different sales line
         const BACKEND_API = window.YOUNICARS_API || window.MADEBYYOUNI_API || window.AUTOPRIME_API || 'http://localhost:3001';
-        const GOOGLE_SHEET_CSV_URL ="https://docs.google.com/spreadsheets/d/e/2PACX-1vT0qeDSTiJkeT9UkU0XvKaoSRpjT6wxCDNeRaiXonPBvpUUo176DlEIxk_qYBDF_2v5Qu4XLim5w3ia/pub?gid=0&single=true&output=csv"; 
 
         // --- ICONS (UI/UX Optimized) ---
         const Icon = ({ name, className = "" }) => {
@@ -853,7 +852,8 @@ html, body { overflow-x: clip; }
 
             const fetchData = useCallback(async () => {
                 try {
-                    const res = await fetch(`${GOOGLE_SHEET_CSV_URL}&t=${Date.now()}`);
+                    const res = await fetch('/api/cars');
+                    if (!res.ok) throw new Error('cars ' + res.status); // keep the cars already on screen
                     const text = await res.text();
                     const rows = text.split(/\r?\n/).filter(r => r.trim() !== '');
                     
