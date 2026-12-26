@@ -10,7 +10,7 @@ test('accessories page lists every product with a WhatsApp order link', () => {
   for (const p of items) assert.ok(html.includes(`id="${p.id}"`) && html.includes(encodeURIComponent(p.name)), p.id);
   assert.equal(html.match(/<svg viewBox="0 0 24 24" aria-hidden="true"><\/svg>/), null); // every icon name exists
   assert.ok(!html.includes('undefined'));
-  assert.ok(!/GAC/.test(html)); // sold for every car brand
+  assert.ok(html.includes('jump-cables') && html.includes('jump-starter')); // cables and the battery kit are separate products
 });
 
 test('accessory price shows when set, and text is escaped', () => {
