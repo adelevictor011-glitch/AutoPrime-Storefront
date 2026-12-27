@@ -444,7 +444,7 @@ ${groups.map((g) => `<section class="group" id="${slugify(g)}"><h2>${esc(g)}</h2
 <section class="how"><div class="wrap"><h2>How ordering works</h2><ol><li>Tap Order and send us the message.</li><li>We reply with the price, a photo of the exact item and the delivery time.</li><li>You decide. Nothing is ordered until you agree.</li></ol>
 <a class="order" href="${esc(contactLink('Accessory request', `Hi Cars by Youni, I'm looking for an accessory that isn't on your page. My car: ${MODEL_BLANK}. I need: `))}" rel="nofollow">Ask for something else</a></div></section>
 </main>
-<footer class="foot wrap"><p>Pictures are examples, so the exact item may look different.</p><p>Cars by Youni, a division of Made by Youni Ltd, RC 9411546. <a href="/privacy">Privacy</a></p>${credits ? `<p>Photos: ${credits}. Others from Unsplash or drawn by us.</p>` : ''}</footer>
+<footer class="foot wrap"><p>Pictures are examples, so the exact item may look different.</p><p>Cars by Youni, a division of Made by Youni Ltd, RC 9411546. <a href="/privacy">Privacy</a></p>${credits ? `<p>Photos: ${credits}. Others from Unsplash or the product makers.</p>` : ''}</footer>
 <script>${REF_SCRIPT}
 (function () {
   var links = [].slice.call(document.querySelectorAll('a.order')), blank = ${scriptJson(encodeURIComponent(MODEL_BLANK))}, input = document.getElementById('model');
