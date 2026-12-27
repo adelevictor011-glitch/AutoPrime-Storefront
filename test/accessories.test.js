@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 process.env.WHATSAPP_NUMBER = '2349122503132';
-const { renderAccessoriesPage } = require('../build.js');
+const { renderAccessoriesPage, parseAccessories } = require('../build.js');
 const items = require('../accessories.json');
 
 test('accessories page lists every product with a WhatsApp order link', () => {
@@ -22,4 +22,17 @@ test('accessory price shows when set, and text is escaped', () => {
 test('the public product file never carries cost or supplier data', () => {
   const allowed = ['id', 'group', 'icon', 'name', 'text', 'price', 'image', 'credit'];
   for (const p of items) assert.deepEqual(Object.keys(p).filter((k) => !allowed.includes(k)), []);
+});
+
+
+test('the Accessories tab becomes products: prices, hidden rows, new rows, commas and line breaks', () => {
+  const credited = items.find((p) => p.credit);
+  const csv = 'ID,NAME,PRICE (NAIRA),STATUS,GROUP,DESCRIPTION,IMAGE\r\n'
+    + `${credited.id},Screens,"₦250,000",Available,Interior and comfort,"Says ""hi"", twice\nand again",${credited.image}\r\n`
+    + 'key-cover,Key cover,,Hidden,Phone and tech,x,\r\n,USB fan,6000,,,Small fan,https://a.test/f.jpg\r\n,,,Available,,,';
+  const out = parseAccessories(csv, items);
+  assert.deepEqual(out.map((p) => [p.id, p.price, p.group]), [[credited.id, 250000, 'Interior and comfort'], ['usb-fan', 6000, 'More accessories']]);
+  assert.equal(out[0].text, 'Says "hi", twice\nand again');
+  assert.ok(out[0].credit && !out[1].credit);
+  assert.throws(() => parseAccessories('ID,NAME,PRICE\n1,Camry,9', items)); // the cars tab by mistake
 });

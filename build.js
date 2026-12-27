@@ -365,6 +365,39 @@ const ACC_ICONS = {
   drop: '<path d="M12 3s7 7 7 12a7 7 0 0 1-14 0c0-5 7-12 7-12zM9 15a3 3 0 0 0 3 3"/>',
 };
 
+// The sheet's Accessories tab (published on its own, like Sheet1). accessories.json is the fallback, and holds icons and photo credits.
+const ACCESSORIES_GID = '515151515';
+function parseAccessories(csv, base) {
+  const rows = [[]]; // quoted cells may hold commas and line breaks
+  for (const m of csv.matchAll(/("(?:[^"]|"")*"|[^,\r\n]*)(,|\r?\n|$)/g)) {
+    rows[rows.length - 1].push(m[1].replace(/^"([\s\S]*)"$/, '$1').replace(/""/g, '"').trim());
+    if (/\n/.test(m[2])) rows.push([]);
+    if (!m[2]) break;
+  }
+  const head = rows.shift().map((h) => h.toUpperCase()), cell = (r, name) => r[head.findIndex((h) => h.startsWith(name))] || '';
+  if (!head.includes('NAME') || !head.includes('GROUP')) throw new Error('not the Accessories tab');
+  const seen = new Set();
+  return rows.filter((r) => cell(r, 'NAME') && cell(r, 'STATUS').toLowerCase() !== 'hidden').map((r) => {
+    const name = cell(r, 'NAME'), known = base.find((p) => p.id === cell(r, 'ID')) || {}, image = cleanImg(cell(r, 'IMAGE'));
+    let id = slugify(cell(r, 'ID') || name); while (seen.has(id)) id += '-2'; seen.add(id);
+    return { id, name, group: cell(r, 'GROUP') || 'More accessories', text: cell(r, 'DESCRIPTION'), icon: known.icon || '',
+      price: parseFloat(cell(r, 'PRICE').replace(/[^0-9.]/g, '')) || 0, image, credit: image && image === known.image ? known.credit : undefined };
+  });
+}
+
+async function getAccessories() {
+  const base = require('./accessories.json');
+  try {
+    const items = parseAccessories(await getCsv(ACCESSORIES_GID), base);
+    if (!items.length) throw new Error('the tab is empty');
+    console.log(`[build] ${items.length} accessories from the sheet.`);
+    return items;
+  } catch (e) {
+    console.warn('[build] Accessories tab not readable, using accessories.json:', e.message);
+    return base;
+  }
+}
+
 function renderAccessoriesPage(items) {
   const title = 'Car accessories in Lagos';
   const desc = 'Seat covers, phone holders, seat gap fillers, floor mats, tyre inflators, jump starters, dash cams and car care for any car. Order on request from Cars by Youni.';
@@ -468,9 +501,9 @@ function renderSitemap(slugs) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
 }
 
-async function getCsv() {
+async function getCsv(gid = '0') {
   if (process.env.YC_LOCAL_CSV) return fs.readFileSync(process.env.YC_LOCAL_CSV, 'utf8');
-  const res = await fetch(`${SHEET_CSV_URL}&t=${Date.now()}`);
+  const res = await fetch(`${SHEET_CSV_URL.replace('gid=0', 'gid=' + gid)}&t=${Date.now()}`);
   if (!res.ok) throw new Error('sheet fetch ' + res.status);
   const text = await res.text();
   if (/^\s*(<|$)/.test(text)) throw new Error('sheet returned a web page or nothing, not CSV'); // Google's error pages can arrive as 200
@@ -570,7 +603,7 @@ async function main() {
     console.log('[build] wrote best-cars-this-week');
   }
 
-  fs.writeFileSync(path.join(OUT_DIR, 'accessories.html'), renderAccessoriesPage(require('./accessories.json')));
+  fs.writeFileSync(path.join(OUT_DIR, 'accessories.html'), renderAccessoriesPage(await getAccessories()));
 
   // sitemap: homepage + every car page (fallback to the static file if the build has no data)
   if (ok && cars.length) {
@@ -590,5 +623,5 @@ async function main() {
   console.log('[build] wrote dist/index.html' + (ok ? '' : ' (runtime fallback)'));
 }
 
-module.exports = { SITE, SHEET_CSV_URL, getCsv, dateKey, renderWeekPage, renderAccessoriesPage, parseSheet, cleanImg, slugify, assignSlugs, slugOf, priceLabel, carFacts, sized, renderCards, renderItemList, renderSeed, renderCarPage, renderSitemap };
+module.exports = { SITE, SHEET_CSV_URL, getCsv, dateKey, renderWeekPage, renderAccessoriesPage, parseAccessories, parseSheet, cleanImg, slugify, assignSlugs, slugOf, priceLabel, carFacts, sized, renderCards, renderItemList, renderSeed, renderCarPage, renderSitemap };
 if (require.main === module) main();
