@@ -13,6 +13,7 @@ const COMMANDS = [
   ['approve', 'Start listing a car: /approve 14 (its Inbox number)'],
   ['digest', 'Run the evening pick now'],
   ['roundup', "Send today's carousel now (also comes at 9pm)"],
+  ['refresh', 'Update the website from your sheet now'],
   ['ask', 'Ask about your business: /ask profit this month'],
   ['sold', 'Mark a car sold + commission: /sold 15 TUNDE47 250k'],
   ['paid', "Mark an agent's commission paid: /paid TUNDE47"],
@@ -190,6 +191,7 @@ async function onMessage(m) {
   if (askedFor) return prepare(askedFor[1], m.text || '');
   if (/^\/start|^\/help/.test(text)) { await setMenu(); return say(HELP); }
   if (/^\/roundup/.test(text)) return runRoundup();
+  if (/^\/refresh/.test(text)) { const r = await rebuild(); return say(r && r.ok ? 'Updating the website from your sheet. Give it about 2 minutes.' : 'I could not start the update. The site still refreshes by itself every morning.'); }
   const approve = text.match(/^\/approve\s*#?(\d+)/);
   if (approve) return startSteps(approve[1]);
   if (/^\/approve/.test(text)) return say('Send /approve and the car\'s Inbox number, like /approve 14.');

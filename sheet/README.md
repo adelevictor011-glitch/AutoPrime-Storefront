@@ -17,11 +17,12 @@ Price bands: average = used ₦8m–₦35m, new ₦20m–₦46.99m · affluent =
 | Tab | Who sees it | What's in it |
 |---|---|---|
 | Sheet1 | **Public** (the website reads it) | Cars, prices, photos, status |
+| Accessories | **Public** (the /accessories page reads it) | Items, naira selling prices, status, pictures. Never cost prices |
 | Costs | Private | Cost price, selling price, profit in $ and ₦ (filled by the bot) |
 | Inbox | Private | Forwarded posts waiting for the daily pick |
 | Archive | Private | Cars sold 45+ days ago |
 
-⚠️ Only **Sheet1** may be published. File → Share → **Publish to web** → under Link, choose **Sheet1** (not "Entire document") → make sure "Automatically republish" is on. If the whole document is published, anyone can read Costs and Inbox.
+⚠️ Only **Sheet1** and **Accessories** may be published, each on its own. File → Share → **Publish to web** → under Link, choose **Sheet1** (not "Entire document") → make sure "Automatically republish" is on. If the whole document is published, anyone can read Costs and Inbox.
 
 ## Setup (once)
 
